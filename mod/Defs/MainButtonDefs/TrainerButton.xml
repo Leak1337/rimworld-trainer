@@ -3,9 +3,9 @@
   <MainButtonDef>
     <defName>RimWorldTrainer_Open</defName>
     <label>trainer</label>
-    <description>Open RimWorld Trainer.</description>
     <workerClass>RimWorldTrainer.TrainerButton</workerClass>
     <order>110</order>
     <validWithoutMap>true</validWithoutMap>
+    <defaultHotKey>Pause</defaultHotKey>
   </MainButtonDef>
 </Defs>

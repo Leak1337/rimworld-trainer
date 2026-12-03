@@ -30,8 +30,9 @@ internal sealed class ColonyProjectsPanel
         if (TrainerUi.ActionButton(new Rect(panel.x, panel.y + 91f, 224f, 34f),
                 "Finish current project", ResearchHelp, ready) && manager is not null && project is not null)
         {
-            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation($"Finish {project.LabelCap} now?",
-                () => FinishResearch(manager, project)));
+            TrainerUi.ConfirmChange(
+                $"Finish {project.LabelCap}?\n\nResearch progress: {project.ProgressPercent:P0} → 100%.",
+                () => FinishResearch(manager, project));
         }
     }
 
@@ -56,9 +57,10 @@ internal sealed class ColonyProjectsPanel
         if (TrainerUi.ActionButton(new Rect(panel.x, panel.y + 38f, 224f, 34f),
                 "Finish selected plans", ConstructionHelp, ready.Length > 0) && builder is not null)
         {
-            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
-                $"Finish {ready.Length} selected construction plans? Existing deliveries will be used up.",
-                () => Construction.Finish(ready, map, builder)));
+            TrainerUi.ConfirmChange(
+                $"Finish {ready.Length} of {plans.Length} selected plans with {builder.LabelShortCap}?\n\n" +
+                "Eligible plans use up existing deliveries and skip the remaining work and materials.",
+                () => Construction.Finish(ready, map, builder));
         }
 
         if (plans.Length == 0) return;
@@ -73,9 +75,10 @@ internal sealed class ColonyProjectsPanel
             bool canFinish = ready.Contains(plan);
             var row = new Rect(0f, i * rowHeight, width, rowHeight);
             Widgets.LabelEllipses(row, $"{plan.LabelCap}  ·  {(canFinish ? "Ready" : "Unavailable")}");
-            TooltipHandler.TipRegion(row, canFinish
-                ? "This building can be completed."
-                : "This building needs an eligible builder, suitable terrain, and a clear footprint.");
+            if (!canFinish)
+            {
+                TrainerUi.RegisterTooltip(row, "This building needs an eligible builder, suitable terrain, and a clear footprint.");
+            }
         }
 
         Widgets.EndScrollView();

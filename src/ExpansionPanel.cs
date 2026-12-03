@@ -1,0 +1,133 @@
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace RimWorldTrainer;
+
+internal sealed class ExpansionPanel
+{
+    private const int HonorGrant = 5;
+    public const string HonorHelp = "Adds 5 honor with the Empire. The game applies its usual title and promotion rules.";
+    public const string PsyfocusHelp = "Restores psyfocus to 100% for a colonist with a psylink. Neural heat stays the same.";
+    public const string CertaintyHelp = "Restores certainty in the colonist's current ideoligion to 100%. Their ideoligion stays the same.";
+    public const string DevelopmentHelp =
+        "Adds the points needed for the colony's next fluid ideoligion reform. Start the reform in the Ideology tab.";
+
+    private Map? targetMap;
+    private Pawn? selectedPawn;
+
+    public void DrawRoyalty(Rect panel)
+    {
+        if (TrainerUi.CurrentMap is not { } map)
+        {
+            DrawLine(panel, 0f, "Open a colony map to use Royalty tools.");
+            return;
+        }
+
+        Pawn? pawn = DrawTarget(panel, map);
+        if (pawn is null)
+        {
+            DrawLine(panel, 45f, "Choose a colonist on this map.");
+            return;
+        }
+
+        Faction? empire = Find.FactionManager.OfEmpire;
+        Pawn_RoyaltyTracker? royalty = pawn.royalty;
+        bool hasHonor = empire is { defeated: false } && royalty is not null;
+        int honor = hasHonor ? royalty!.GetFavor(empire!) : 0;
+        DrawLine(panel, 45f, hasHonor ? $"Empire honor: {honor}" : "Empire honor is unavailable for this colonist.");
+        if (TrainerUi.ActionButton(ActionRect(panel, 76f), $"Grant {HonorGrant} honor", HonorHelp,
+                hasHonor && honor <= int.MaxValue - HonorGrant) && empire is not null && royalty is not null)
+        {
+            TrainerUi.ConfirmChange(
+                $"Grant {HonorGrant} Empire honor to {pawn.LabelShortCap}?\n\n" +
+                $"Honor: {honor} → {honor + HonorGrant}. This can make a title promotion available.",
+                () => GrantHonor(pawn, map, empire, honor));
+        }
+
+        Pawn_PsychicEntropyTracker? psyfocus = pawn.HasPsylink ? pawn.psychicEntropy : null;
+        DrawLine(panel, 132f, psyfocus is null ? "This colonist needs a psylink."
+            : $"Psyfocus: {psyfocus.CurrentPsyfocus:P0}");
+        if (TrainerUi.ActionButton(ActionRect(panel, 163f), "Refill psyfocus", PsyfocusHelp,
+                psyfocus is { CurrentPsyfocus: < 1f }) && psyfocus is not null)
+        {
+            psyfocus.RechargePsyfocus();
+            Messages.Message($"Refilled psyfocus for {pawn.LabelShortCap}.", pawn, MessageTypeDefOf.PositiveEvent, false);
+        }
+    }
+
+    private static void GrantHonor(Pawn pawn, Map map, Faction empire, int previewedHonor)
+    {
+        if (TrainerUi.CurrentMap != map || !ColonistActions.IsAvailable(pawn, map)
+            || Find.FactionManager.OfEmpire != empire || empire.defeated
+            || pawn.royalty is not { } royalty || royalty.GetFavor(empire) != previewedHonor)
+        {
+            Messages.Message("The colonist or their Empire honor has changed. Review the action again.",
+                MessageTypeDefOf.RejectInput, false);
+            return;
+        }
+
+        royalty.GainFavor(empire, HonorGrant);
+        Messages.Message($"{pawn.LabelShortCap} now has {royalty.GetFavor(empire)} Empire honor.",
+            pawn, MessageTypeDefOf.PositiveEvent, false);
+    }
+
+    public void DrawIdeology(Rect panel)
+    {
+        if (TrainerUi.CurrentMap is not { } map)
+        {
+            DrawLine(panel, 0f, "Open a colony map to use Ideology tools.");
+            return;
+        }
+
+        if (Find.IdeoManager.classicMode)
+        {
+            DrawLine(panel, 0f, "Ideoligions are disabled in this game.");
+            return;
+        }
+
+        Pawn? pawn = DrawTarget(panel, map);
+        Pawn_IdeoTracker? belief = pawn is not null && !pawn.DevelopmentalStage.Baby() ? pawn.ideo : null;
+        Ideo? personal = belief?.Ideo;
+        DrawLine(panel, 45f, personal is not null && belief is not null
+            ? $"{personal.name}  ·  Certainty: {belief.Certainty:P0}"
+            : pawn is null ? "Choose a colonist to restore their certainty." : "This colonist has no active ideoligion.");
+        if (TrainerUi.ActionButton(ActionRect(panel, 76f), "Restore certainty", CertaintyHelp,
+                personal is not null && belief is { Certainty: < 1f }) && pawn is not null && belief is not null)
+        {
+            belief.OffsetCertainty(1f);
+            Messages.Message($"{pawn.LabelShortCap}'s certainty is now {belief.Certainty:P0}.",
+                pawn, MessageTypeDefOf.PositiveEvent, false);
+        }
+
+        Ideo? primary = Faction.OfPlayer.ideos?.PrimaryIdeo;
+        IdeoDevelopmentTracker? development = primary is { Fluid: true } ? primary.development : null;
+        int remaining = development is null ? 0 : development.NextReformationDevelopmentPoints - development.Points;
+        DrawLine(panel, 132f, development is null || primary is null
+            ? "The colony's primary ideoligion needs to be fluid."
+            : $"{primary.name}  ·  Development points: {development.Points}/{development.NextReformationDevelopmentPoints}");
+        if (TrainerUi.ActionButton(ActionRect(panel, 163f), "Fill development points", DevelopmentHelp, remaining > 0) &&
+            development is not null && development.TryAddDevelopmentPoints(remaining))
+        {
+            Messages.Message("Ready to reform in the Ideology tab.", MessageTypeDefOf.PositiveEvent, false);
+        }
+    }
+
+    private Pawn? DrawTarget(Rect panel, Map map)
+    {
+        if (targetMap != map)
+        {
+            targetMap = map;
+            selectedPawn = TrainerUi.SelectedColonist(map);
+        }
+
+        if (selectedPawn is { } pawn && !ColonistActions.IsAvailable(pawn, map)) selectedPawn = null;
+        TrainerUi.DrawColonistPicker(new Rect(panel.x, panel.y, panel.width, 32f), map, selectedPawn, pawn => selectedPawn = pawn);
+        return selectedPawn;
+    }
+
+    private static void DrawLine(Rect panel, float offset, string text) =>
+        Widgets.LabelEllipses(new Rect(panel.x, panel.y + offset, panel.width, 28f), text);
+
+    private static Rect ActionRect(Rect panel, float offset) => new(panel.x, panel.y + offset, 224f, 34f);
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <HediffDef MayRequire="Ludeon.RimWorld.Biotech">
+    <defName>RimWorldTrainer_BandwidthBoost</defName>
+    <label>trainer bandwidth boost</label>
+    <description>A trainer bonus that adds 20 mech bandwidth while this pawn is a mechanitor.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <isBad>false</isBad>
+    <initialSeverity>1</initialSeverity>
+    <stages>
+      <li>
+        <statOffsets>
+          <MechBandwidth>20</MechBandwidth>
+        </statOffsets>
+      </li>
+    </stages>
+  </HediffDef>
+</Defs>

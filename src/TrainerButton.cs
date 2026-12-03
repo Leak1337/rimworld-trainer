@@ -10,7 +10,7 @@ public sealed class TrainerButton : MainButtonWorker
         WindowStack windows = Find.WindowStack;
         if (!windows.IsOpen<TrainerWindow>())
         {
-            windows.Add(new TrainerWindow());
+            windows.Add(new TrainerWindow(def.hotKey));
         }
     }
 }

@@ -4,6 +4,8 @@
 
 Extract the ZIP into RimWorld's `Mods` folder, enable **RimWorld Trainer**, and restart the game.
 
+The direct download is Alpha 1. Development on `main` is at Alpha 7. See the [roadmap](ROADMAP.md) for the next release and compatibility checks.
+
 An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load a colony and click **Trainer** in the bottom bar. The game pauses while the menu is open.
 
 | Feature | What it does |
@@ -27,7 +29,17 @@ The mod declares no external mod dependencies. Separate DLC combinations, RimWor
 
 ## Upcoming alpha features
 
-The trainer uses a category sidebar for **Items**, **Colonists**, **Research**, and **Construction**. Use **Find a function** to jump to a matching action. Hover over an action to read its explanation in English.
+The trainer uses a category sidebar for **Items**, **Colonists**, **Research**, and **Construction**. **DLC tools** lists the expansions that are active and have trainer actions. Use **Find a function** to jump to a matching action.
+
+Press **Pause** to open the trainer. Change this shortcut in RimWorld's keyboard configuration under **Main tabs → Toggle trainer tab**. **All functions** lists every currently available action. Select **Pin** next to one of these actions or a search result to keep a shortcut in **Favorites** across play sessions. A favorite opens its category.
+
+Hover over an action to see its scope and side effects in English. Use the **Tooltips** checkbox in the upper-right corner to hide or show trainer help. The setting is remembered when you reopen the trainer or restart the game.
+
+### Checkpoints
+
+Open **Trainer → Checkpoints → Save checkpoint** and confirm the filename to create a separate timestamped save. To restore it, select **Load game** in RimWorld and choose the matching **Trainer checkpoint** entry. Checkpoints require a colony that allows manual saves.
+
+The trainer previews the item and quantity before map placement. Skill changes, research completion, construction, title progress, bandwidth bonuses, and gene edits show the selected target and effect before confirmation.
 
 ### Colonists
 
@@ -41,6 +53,14 @@ Open **Trainer → Colonists** and choose a free colonist on the current map. If
 
 - **Finish current project** completes the active regular research project once its usual requirements are met. Start a project in RimWorld's Research tab, then review and confirm it in the trainer.
 - **Finish selected plans** completes the selected player-owned building blueprints and unfinished frames on the current map. The trainer previews eligible plans and the builder it will use. The site needs suitable terrain, a clear footprint, and an eligible colonist. The action skips remaining work and materials and uses up any materials already delivered.
+
+### DLC tools
+
+- **Royalty** adds 5 Empire honor to a chosen colonist and applies the game's usual title rules. It can also refill psyfocus for a colonist with a psylink.
+- **Ideology** restores a chosen colonist's certainty in their current ideoligion. **Fill development points** prepares the colony's primary fluid ideoligion for its next reform, which you start in the game's Ideology tab.
+- **Biotech** adds a one-time +20 bandwidth bonus to a colonist who has a mechlink. The gene editor adds or removes supported Biotech xenogenes one at a time, with a confirmation. It checks for conflicts and dependencies and preserves inherited genes.
+- **Anomaly** completes the active basic or advanced project by adding its remaining entity knowledge. Start the project in the Anomaly research tab after meeting its requirements.
+- **Odyssey** fills connected, functioning gravship fuel tanks and reports launch readiness at the pilot console. Choose the pilot and destination using the normal launch flow.
 
 ## Build from source
 
