@@ -4,7 +4,7 @@
 
 Extract the ZIP into RimWorld's `Mods` folder, enable **RimWorld Trainer**, and restart the game.
 
-The direct download contains Alpha 1. This source is Alpha 9.
+The direct download contains Alpha 1. The source in this repository is Trainer 1.0.
 
 An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load a colony and click **Trainer** in the bottom bar. The game pauses while the menu is open.
 
@@ -25,11 +25,11 @@ An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load
 
 The first alpha was tested on **RimWorld 1.7.5021 rev1365** with **Royalty, Ideology, Biotech, Anomaly, and Odyssey** active together. The test covered item search, custom material selection, multiple-item placement, and saving and reloading a colony after an item spawn.
 
-Alpha 9 builds against the RimWorld 1.7.5021 rev1365 game assemblies. The mod declares no external mod dependencies. The item catalog excludes special items that require extra game data, such as corpses and genepacks.
+Trainer 1.0 targets the RimWorld 1.7.5021 rev1365 game assemblies. The mod declares no external mod dependencies. The item catalog excludes special items that require extra game data, such as corpses and genepacks.
 
-## Features in Alpha 9 source
+## Features in Trainer 1.0 source
 
-The trainer opens on **Colony**. The sidebar groups shortcuts under **Quick access**, base-game actions under **Colony tools**, and active expansion panels under **DLC tools**. Use **Find a function** to jump to a matching action.
+The trainer opens on **Colony** and shows the active map, the number of free colonists on it, and the current selection count. The sidebar groups shortcuts under **Quick access**, base-game actions under **Colony tools**, and active expansion panels under **DLC tools**. Use **Find a function** to jump to a matching action, or press **Enter** in the search field to open the first available result.
 
 Press **Pause** to open the trainer. Change this shortcut in RimWorld's keyboard configuration under **Main tabs → Toggle trainer tab**. **All functions** lists trainer actions and names the expansion needed for locked tools. Select **Pin** next to an available action to keep a shortcut in **Favorites** across play sessions. Search results and favorites highlight the matching control or the prerequisite that needs attention.
 
@@ -45,7 +45,7 @@ Hover over an action to see its scope and side effects in English. Use **Tooltip
 
 Open **Trainer → Checkpoints → Save checkpoint** and confirm the filename to create a separate timestamped save. To restore it, select **Load game** in RimWorld and choose the matching **Trainer checkpoint** entry. Checkpoints require a colony that allows manual saves.
 
-The trainer previews the item and quantity before map placement. Skill changes, research completion, construction, title progress, bandwidth bonuses, and gene edits show the selected target and effect before confirmation.
+The trainer previews the item, material, and quantity before map placement. After placement or cancellation, it returns to **Items** with the selection intact and shows how many items were placed. Skill changes, research completion, construction, title progress, bandwidth bonuses, and gene edits show the selected target and effect before confirmation.
 
 ### Colonists
 

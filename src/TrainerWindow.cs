@@ -18,6 +18,7 @@ internal sealed class TrainerWindow : Window
     private static readonly Section[] DlcSections = [Section.Royalty, Section.Ideology, Section.Biotech, Section.Anomaly, Section.Odyssey];
     private const float NavHeadingHeight = 24f;
     private const float NavRowHeight = 32f;
+    private const string FunctionSearchControl = "RimWorldTrainerFunctionSearch";
     private static readonly ActionLink[] Actions =
     [
         new(ActionIds.RepairBuildings, Section.Colony, ColonyPanel.RepairAction, ColonyPanel.RepairHelp, "restore health hit points damage structure wall"),
@@ -45,7 +46,7 @@ internal sealed class TrainerWindow : Window
     ];
 
     private readonly ColonyPanel colony = new();
-    private readonly ItemsPanel items = new();
+    private readonly ItemsPanel items;
     private readonly ColonistPanel colonists = new();
     private readonly ColonyProjectsPanel projects = new();
     private readonly ExpansionPanel expansions = new();
@@ -64,9 +65,12 @@ internal sealed class TrainerWindow : Window
     private Vector2 panelScroll;
     private bool revealNavigation;
 
-    public TrainerWindow(KeyBindingDef? hotkey)
+    public TrainerWindow(KeyBindingDef? hotkey, ItemsPanel? placementDraft = null)
     {
         this.hotkey = hotkey;
+        items = placementDraft ?? new ItemsPanel();
+        activeSection = placementDraft is null ? Section.Colony : Section.Items;
+        revealNavigation = placementDraft is not null;
         UpdateFavorites();
         doCloseX = true;
         closeOnAccept = false;
@@ -88,7 +92,7 @@ internal sealed class TrainerWindow : Window
         Rect frame = new(contentX, bodyTop, bounds.width - contentX, bounds.height - bodyTop);
         Widgets.DrawBoxSolidWithOutline(frame, TrainerUi.Surface, TrainerUi.Border);
         Rect content = frame.ContractedBy(16f);
-        if (actionQuery.Trim().Length > 0)
+        if (!string.IsNullOrWhiteSpace(actionQuery))
         {
             DrawActionList(content, "Search results", actionMatches, "No matching functions.");
             return;
@@ -112,7 +116,8 @@ internal sealed class TrainerWindow : Window
 
         float minimumHeight = activeSection switch
         {
-            Section.Items or Section.Colony => 328f,
+            Section.Items => 365f,
+            Section.Colony => 394f,
             Section.Biotech => 424f,
             Section.Colonists => 366f,
             Section.Ideology => 310f,
@@ -162,7 +167,7 @@ internal sealed class TrainerWindow : Window
                 colony.Draw(panel, controls);
                 break;
             case Section.Items:
-                items.Draw(panel, controls, () => Close());
+                items.Draw(panel, controls, BeginItemPlacement);
                 break;
             case Section.Colonists:
                 colonists.Draw(panel, controls);
@@ -194,6 +199,21 @@ internal sealed class TrainerWindow : Window
         }
     }
 
+    private void BeginItemPlacement(Map map, ThingDef item, ThingDef? material, int quantity)
+    {
+        Game? game = Current.Game;
+        Close(doCloseSound: false);
+        ItemSpawn.BeginTargeting(map, item, material, quantity, items.RecordPlacementResult, () =>
+        {
+            items.FinishPlacement();
+            if (Current.ProgramState == ProgramState.Playing && Current.Game == game &&
+                TrainerUi.CurrentMap == map && !Find.WindowStack.IsOpen<TrainerWindow>())
+            {
+                Find.WindowStack.Add(new TrainerWindow(hotkey, items));
+            }
+        });
+    }
+
     private void DrawNavigation(Rect bounds)
     {
         Widgets.DrawBoxSolidWithOutline(bounds, TrainerUi.Surface, TrainerUi.Border);
@@ -202,6 +222,11 @@ internal sealed class TrainerWindow : Window
         float clearSpace = actionQuery.Length > 0 ? clearWidth + 4f : 0f;
         Rect field = new(bounds.x + inset, bounds.y + 31f, bounds.width - inset * 2f - clearSpace, 30f);
         TrainerUi.LabelMuted(new Rect(field.x, bounds.y + 7f, bounds.width - inset * 2f, 22f), "Find a function");
+        Event input = Event.current;
+        bool openMatch = input.type == EventType.KeyDown &&
+            (input.keyCode is KeyCode.Return or KeyCode.KeypadEnter) &&
+            GUI.GetNameOfFocusedControl() == FunctionSearchControl;
+        GUI.SetNextControlName(FunctionSearchControl);
         string query = Widgets.TextField(field, actionQuery, 64);
         if (clearSpace > 0f && TrainerUi.Button(new Rect(field.xMax + 4f, field.y, clearWidth, field.height), "×"))
         {
@@ -214,6 +239,16 @@ internal sealed class TrainerWindow : Window
             actionQuery = query;
             actionMatches = FindActions(Actions, query);
             actionScroll = Vector2.zero;
+        }
+
+        if (openMatch)
+        {
+            if (actionMatches.FirstOrDefault(action => IsAvailable(action.Section)) is { } match)
+            {
+                Navigate(match.Section, match.Id);
+            }
+
+            if (input.type != EventType.Used) input.Use();
         }
 
         float navigationTop = field.yMax + 12f;
@@ -277,7 +312,8 @@ internal sealed class TrainerWindow : Window
         string phrase = string.Join(' ', terms);
         return actions
             .Where(action => terms.All(term => action.SearchText.Contains(term, StringComparison.OrdinalIgnoreCase)))
-            .OrderBy(action => SearchRank(action, phrase))
+            .OrderByDescending(action => IsAvailable(action.Section))
+            .ThenBy(action => SearchRank(action, phrase))
             .ToArray();
     }
 

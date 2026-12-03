@@ -25,30 +25,37 @@ internal static class ItemSpawn
     public static int MaxQuantity(ThingDef item) =>
         (int)Math.Min(MaxItems, (long)item.stackLimit * MaxStacks);
 
-    public static void BeginTargeting(Map map, ThingDef item, ThingDef? material, int quantity)
+    public static string ItemName(ThingDef item, ThingDef? material) =>
+        material is null ? item.LabelCap.ToString() : $"{material.LabelCap} {item.label}";
+
+    public static void BeginTargeting(Map map, ThingDef item, ThingDef? material, int quantity,
+        Action<string> recordResult, Action finished)
     {
-        Messages.Message("Click a map cell to place the items nearby.", MessageTypeDefOf.NeutralEvent, false);
+        Messages.Message($"Choose a cell for {quantity} × {ItemName(item, material)}. Esc or right-click cancels.",
+            MessageTypeDefOf.NeutralEvent, false);
         Find.Targeter.BeginTargeting(
             TargetingParameters.ForCell(),
-            target => Place(map, target, item, material, quantity));
+            target => recordResult(Place(map, target, item, material, quantity)),
+            actionWhenFinished: finished);
     }
 
-    private static void Place(Map map, LocalTargetInfo target, ThingDef item, ThingDef? material, int quantity)
+    private static string Place(Map map, LocalTargetInfo target, ThingDef item, ThingDef? material, int quantity)
     {
         if (TrainerUi.CurrentMap != map || !Find.Maps.Contains(map) || !target.IsValid || !target.Cell.InBounds(map))
         {
-            Messages.Message("The original map or target cell is no longer available.",
-                MessageTypeDefOf.RejectInput, false);
-            return;
+            const string unavailable = "The original map or target cell is no longer available.";
+            Messages.Message(unavailable, MessageTypeDefOf.RejectInput, false);
+            return unavailable;
         }
 
         int placed = 0;
+        Thing? stack = null;
         try
         {
             while (placed < quantity)
             {
                 int stackCount = Math.Min(quantity - placed, item.stackLimit);
-                Thing stack = ThingMaker.MakeThing(item, material);
+                stack = ThingMaker.MakeThing(item, material);
                 stack.stackCount = stackCount;
 
                 int placedBefore = placed;
@@ -61,24 +68,30 @@ internal static class ItemSpawn
                 }
                 else
                 {
-                    if (!stack.Spawned && !stack.Destroyed)
-                    {
-                        stack.Destroy(DestroyMode.Vanish);
-                    }
-
                     break;
                 }
+
+                stack = null;
             }
         }
         catch (Exception exception)
         {
             Log.Error($"[RimWorld Trainer] Could not place {item.defName}: {exception}");
         }
+        finally
+        {
+            if (stack is { Spawned: false, Destroyed: false })
+            {
+                stack.Destroy(DestroyMode.Vanish);
+            }
+        }
 
+        string itemName = ItemName(item, material);
         string result = placed == quantity
-            ? $"Placed {placed} × {item.LabelCap}."
-            : $"Placed {placed} of {quantity} × {item.LabelCap}. Try a different cell or a smaller quantity.";
+            ? $"Placed {placed} × {itemName}."
+            : $"Placed {placed} of {quantity} × {itemName}. Try another cell or a smaller amount.";
         Messages.Message(result,
             placed == quantity ? MessageTypeDefOf.PositiveEvent : MessageTypeDefOf.RejectInput, false);
+        return result;
     }
 }

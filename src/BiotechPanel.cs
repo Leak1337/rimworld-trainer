@@ -208,7 +208,7 @@ internal sealed class BiotechPanel
 
     private static string? WhyAddIsBlocked(Pawn_GeneTracker genes, GeneDef gene)
     {
-        if (genes.HasGene(gene)) return "This gene is already present.";
+        if (genes.HasEndogene(gene) || genes.HasXenogene(gene)) return "This gene is already present.";
         Gene? conflict = genes.GenesListForReading.FirstOrDefault(existing => gene.ConflictsWith(existing.def) || existing.def.ConflictsWith(gene));
         return conflict is null ? null : $"Conflicts with {conflict.def.LabelCap}.";
     }

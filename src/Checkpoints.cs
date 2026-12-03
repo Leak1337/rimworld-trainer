@@ -20,10 +20,13 @@ internal static class Checkpoints
             blocked = "Wait for RimWorld to finish its current operation.";
         }
 
-        Widgets.Label(new Rect(panel.x, panel.y, panel.width, 56f),
-            blocked ?? "Save a separate copy of your colony before making changes. You can reopen it from Load game.");
-        if (!controls.Button(ActionIds.SaveCheckpoint, new Rect(panel.x, panel.y + 66f, 224f, 34f), ActionName, Help, blocked is null)
-            || game is null)
+        Rect status = new(panel.x, panel.y, panel.width, 56f);
+        Widgets.Label(status,
+            blocked ?? "Save a separate copy of your colony. Open it later from RimWorld's Load game menu.");
+        Rect button = new(panel.x, panel.y + 66f, Math.Min(224f, panel.width), 34f);
+        bool clicked = controls.Button(ActionIds.SaveCheckpoint, button, ActionName, Help, blocked is null);
+        if (blocked is not null) controls.Highlight(ActionIds.SaveCheckpoint, status);
+        if (!clicked || game is null)
         {
             return;
         }

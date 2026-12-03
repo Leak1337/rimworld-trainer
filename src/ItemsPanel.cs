@@ -23,8 +23,9 @@ internal sealed class ItemsPanel
     private ThingDef? selectedItem;
     private ThingDef? selectedMaterial;
     private ThingDef[] materials = [];
+    private string? placementResult;
 
-    public void Draw(Rect bounds, ActionControls controls, Action close)
+    public void Draw(Rect bounds, ActionControls controls, Action<Map, ThingDef, ThingDef?, int> beginPlacement)
     {
         float width = bounds.width;
         Widgets.Label(new Rect(0f, bounds.y + 2f, 58f, 28f), "Search");
@@ -41,12 +42,16 @@ internal sealed class ItemsPanel
         }
 
         bool compact = width < 430f;
-        float footerHeight = compact ? 136f : 98f;
+        float footerHeight = compact ? 164f : 126f;
         float footerTop = bounds.yMax - footerHeight;
         float catalogTop = bounds.y + 41f;
         DrawCatalog(new Rect(0f, catalogTop, width, Math.Max(0f, footerTop - catalogTop - 8f)), matches);
-        DrawSpawnControls(new Rect(0f, footerTop, width, footerHeight), controls, close, compact);
+        DrawSpawnControls(new Rect(0f, footerTop, width, footerHeight), controls, beginPlacement, compact);
     }
+
+    public void RecordPlacementResult(string result) => placementResult = result;
+
+    public void FinishPlacement() => placementResult ??= "Placement canceled.";
 
     private void DrawCatalog(Rect viewport, ThingDef[] items)
     {
@@ -84,6 +89,7 @@ internal sealed class ItemsPanel
 
     private void Select(ThingDef item)
     {
+        placementResult = null;
         selectedItem = item;
         materials = item.MadeFromStuff
             ? GenStuff.AllowedStuffsFor(item, checkAllowedInStuffGeneration: false)
@@ -96,16 +102,22 @@ internal sealed class ItemsPanel
             : materials.FirstOrDefault();
     }
 
-    private void DrawSpawnControls(Rect bounds, ActionControls controls, Action close, bool compact)
+    private void DrawSpawnControls(Rect bounds, ActionControls controls,
+        Action<Map, ThingDef, ThingDef?, int> beginPlacement, bool compact)
     {
         ThingDef? item = selectedItem;
-        Widgets.LabelEllipses(new Rect(0f, bounds.y, bounds.width, 24f),
-            item is null ? "Select an item." : $"Selected: {item.LabelCap}");
+        Rect selection = new(0f, bounds.y, bounds.width, 24f);
+        TrainerUi.GroupHeading(selection, item is null ? "Choose an item" : $"Selected: {item.LabelCap}");
 
         float y = bounds.y + 32f;
         Widgets.Label(new Rect(0f, y + 3f, 56f, 27f), "Amount");
         Rect amountField = new(60f, y, 65f, 30f);
-        amount = Widgets.TextField(amountField, amount, 5);
+        string enteredAmount = Widgets.TextField(amountField, amount, 5);
+        if (enteredAmount != amount)
+        {
+            amount = enteredAmount;
+            placementResult = null;
+        }
         int maxQuantity = item is null ? 0 : ItemSpawn.MaxQuantity(item);
         bool validQuantity = int.TryParse(amount, out int quantity) && quantity >= 1 && quantity <= maxQuantity;
 
@@ -118,31 +130,50 @@ internal sealed class ItemsPanel
             TrainerUi.Button(new Rect(137f, y, Math.Max(0f, materialRight - 137f), 30f), $"Material: {material?.LabelCap}"))
         {
             Find.WindowStack.Add(new FloatMenu(materials.Select(option =>
-                new FloatMenuOption(option.LabelCap, () => selectedMaterial = option, option)).ToList()));
+                new FloatMenuOption(option.LabelCap, () =>
+                {
+                    selectedMaterial = option;
+                    placementResult = null;
+                }, option)).ToList()));
         }
 
         Map? map = TrainerUi.CurrentMap;
         string? blocked = item switch
         {
-            null => null,
+            null => "Select an item from the catalog.",
             _ when map is null => "Open a colony map to place items.",
+            _ when Find.Targeter.IsTargeting => "Finish or cancel the current map targeting first.",
             _ when !validQuantity => $"Enter an amount between 1 and {maxQuantity}.",
             { MadeFromStuff: true } when material is null => "This item has no compatible material.",
             _ => null
         };
-        bool canSpawn = item is not null && blocked is null;
-        if (controls.Button(ActionIds.SpawnItems, new Rect(buttonX, buttonY, buttonWidth, 30f), "Choose map cell", SpawnHelp, canSpawn) &&
+        bool canSpawn = blocked is null;
+        Rect placement = new(buttonX, buttonY, buttonWidth, 30f);
+        Rect preview = new(0f, buttonY + 36f, bounds.width, 24f);
+        if (controls.Button(ActionIds.SpawnItems, placement, "Choose map cell", SpawnHelp, canSpawn) &&
             map is not null && item is not null)
         {
-            close();
-            ItemSpawn.BeginTargeting(map, item, material, quantity);
+            placementResult = null;
+            beginPlacement(map, item, material, quantity);
+            return;
         }
 
-        if (blocked is not null || canSpawn)
+        if (blocked is not null)
         {
-            string itemName = item is null ? "" : material is null ? item.LabelCap : $"{material.LabelCap} {item.label}";
-            Widgets.LabelEllipses(new Rect(0f, buttonY + 38f, bounds.width, 24f),
-                blocked ?? $"Place {quantity} × {itemName} on or near the selected cell.");
+            controls.Highlight(ActionIds.SpawnItems, preview);
+            TrainerUi.Label(preview, blocked, TrainerUi.TextWarning);
+        }
+        else if (item is not null)
+        {
+            string itemName = ItemSpawn.ItemName(item, material);
+            TrainerUi.LabelMuted(preview, $"Place {quantity} × {itemName} on or near the chosen cell.");
+        }
+
+        if (placementResult is { } result)
+        {
+            Rect resultRow = new(0f, preview.yMax + 2f, bounds.width, 24f);
+            TrainerUi.Label(resultRow, result, Color.white);
+            TrainerUi.RegisterTooltip(resultRow, result);
         }
     }
 }

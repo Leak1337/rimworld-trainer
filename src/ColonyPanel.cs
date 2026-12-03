@@ -20,9 +20,19 @@ internal sealed class ColonyPanel
         {
             Rect reason = new(panel.x, panel.y, panel.width, 36f);
             controls.HighlightPrerequisite(reason);
-            Widgets.Label(reason, "Open a colony map to use these tools.");
+            Widgets.Label(reason, "Switch to a colony map to use these tools.");
             return;
         }
+
+        Rect overview = new(panel.x, panel.y, panel.width, 66f);
+        TrainerUi.DrawCard(overview);
+        string mapName = map.Parent?.LabelCap.ToString() ?? "Current map";
+        int colonists = map.mapPawns.FreeColonistsSpawned.Count();
+        int selected = Find.Selector.NumSelected;
+        TrainerUi.Label(new Rect(overview.x + 14f, overview.y + 8f, overview.width - 28f, 26f),
+            mapName, Color.white);
+        TrainerUi.LabelMuted(new Rect(overview.x + 14f, overview.y + 34f, overview.width - 28f, 24f),
+            $"{colonists} free colonists on map  ·  {selected} selected");
 
         Building[] repairs = Find.Selector.SelectedObjectsListForReading.OfType<Building>()
             .Where(building => CanRepair(building, map)).ToArray();
@@ -34,7 +44,7 @@ internal sealed class ColonyPanel
 
         string repairStatus = repairs.Length == 0 ? "Select damaged player-owned buildings on the map."
             : $"{repairs.Length} damaged buildings selected";
-        if (DrawTool(panel, 0f, controls, ActionIds.RepairBuildings, RepairAction, RepairHelp, repairStatus, repairs.Length > 0))
+        if (DrawTool(panel, 78f, controls, ActionIds.RepairBuildings, RepairAction, RepairHelp, repairStatus, repairs.Length > 0))
         {
             TrainerUi.ConfirmChange($"Restore {repairs.Length} selected buildings to full hit points?\n\n" +
                 "Mechanical breakdowns still require repair.", () => Apply(map, repairs, Repair, "Repaired", "buildings"));
@@ -42,7 +52,7 @@ internal sealed class ColonyPanel
 
         string chargeStatus = batteries.Length == 0 ? "No player-owned batteries need charging."
             : $"{batteries.Length} batteries below full charge";
-        if (DrawTool(panel, 106f, controls, ActionIds.RechargeBatteries, ChargeAction, ChargeHelp, chargeStatus, batteries.Length > 0))
+        if (DrawTool(panel, 184f, controls, ActionIds.RechargeBatteries, ChargeAction, ChargeHelp, chargeStatus, batteries.Length > 0))
         {
             TrainerUi.ConfirmChange($"Fill {batteries.Length} player-owned batteries on this map?\n\n" +
                 "This includes disconnected batteries.", () => Apply(map, batteries, Charge, "Recharged", "batteries"));
@@ -50,7 +60,7 @@ internal sealed class ColonyPanel
 
         string cleanStatus = filth.Length == 0 ? "There is no filth inside the Home area."
             : $"{filth.Length} filth spots inside the Home area";
-        if (DrawTool(panel, 212f, controls, ActionIds.CleanHome, CleanAction, CleanHelp, cleanStatus, filth.Length > 0))
+        if (DrawTool(panel, 290f, controls, ActionIds.CleanHome, CleanAction, CleanHelp, cleanStatus, filth.Length > 0))
         {
             TrainerUi.ConfirmChange($"Remove {filth.Length} filth spots inside the Home area on this map?",
                 () => Apply(map, filth, Clean, "Removed", "filth spots"));
