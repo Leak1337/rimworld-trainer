@@ -196,8 +196,84 @@ internal static class TrainerUi
         }
     }
 
-    public static void ConfirmChange(string preview, Action apply) =>
-        Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(preview, apply));
+    public static void ConfirmChange(string preview, Action apply, bool destructive = false) =>
+        Find.WindowStack.Add(new TrainerConfirmation(preview, apply, destructive));
+
+    private sealed class TrainerConfirmation : Dialog_MessageBox
+    {
+        private const float Inset = 18f;
+        private Vector2 scroll;
+
+        public TrainerConfirmation(string preview, Action apply, bool destructive)
+            : base(preview, "Confirm".Translate(), apply, "GoBack".Translate(), buttonADestructive: destructive,
+                acceptAction: apply, cancelAction: () => { })
+        {
+            doWindowBackground = false;
+        }
+
+        protected override float Margin => 0f;
+
+        public override Vector2 InitialSize
+        {
+            get
+            {
+                float width = Math.Min(520f, UI.screenWidth);
+                GameFont previous = Text.Font;
+                Text.Font = GameFont.Small;
+                float height = Text.CalcHeight(text, Math.Max(1f, width - Inset * 2f));
+                Text.Font = previous;
+                return new Vector2(width, Math.Min(UI.screenHeight, Math.Clamp(height + Inset * 2f + Gap + ControlHeight, 132f, 340f)));
+            }
+        }
+
+        public override void DoWindowContents(Rect bounds)
+        {
+            WindowDrawing.DoWindowBackground(bounds);
+            Rect area = bounds.ContractedBy(Inset);
+            float buttonsY = area.yMax - ControlHeight;
+            DrawPreview(new Rect(area.x, area.y, area.width, buttonsY - area.y - Gap));
+            float width = Math.Min(112f, (area.width - Gap) / 2f);
+            Rect confirm = new(area.xMax - width, buttonsY, width, ControlHeight);
+            Rect back = new(confirm.x - Gap - width, buttonsY, width, ControlHeight);
+            if (Button(back, buttonBText))
+            {
+                OnCancelKeyPressed();
+            }
+            else if (Button(confirm, buttonAText, primary: !buttonADestructive, destructive: buttonADestructive))
+            {
+                OnAcceptKeyPressed();
+            }
+        }
+
+        private void DrawPreview(Rect viewport)
+        {
+            if (viewport.width <= 18f || viewport.height <= 0f) return;
+            GameFont previousFont = Text.Font;
+            TextAnchor previousAnchor = Text.Anchor;
+            Color previousColor = GUI.color;
+            Text.Font = GameFont.Small;
+            Text.Anchor = TextAnchor.UpperLeft;
+            GUI.color = Ink;
+
+            float height = Text.CalcHeight(text, viewport.width);
+            if (height <= viewport.height)
+            {
+                Widgets.Label(viewport, text);
+            }
+            else
+            {
+                float width = viewport.width - 18f;
+                Rect content = new(0f, 0f, width, Text.CalcHeight(text, width));
+                Widgets.BeginScrollView(viewport, ref scroll, content);
+                Widgets.Label(content, text);
+                EndScrollView(viewport, scroll, content.height);
+            }
+
+            GUI.color = previousColor;
+            Text.Anchor = previousAnchor;
+            Text.Font = previousFont;
+        }
+    }
 
     public static Rect StatusCard(Rect panel, string message)
     {

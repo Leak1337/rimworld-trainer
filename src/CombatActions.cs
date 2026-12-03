@@ -36,7 +36,7 @@ internal static class CombatActions
                 $"Defeated {affected} of {targets.Length} enemies.";
             if (affected > 0) DashboardSession.Record(result);
             Messages.Message(result, affected > 0 ? MessageTypeDefOf.PositiveEvent : MessageTypeDefOf.RejectInput, false);
-        });
+        }, destructive: !capture);
     }
 
     private static int Kill(IEnumerable<Pawn> targets)
