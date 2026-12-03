@@ -4,7 +4,7 @@
 
 Extract the ZIP into RimWorld's `Mods` folder, enable **RimWorld Trainer**, and restart the game.
 
-The direct download is Alpha 1. Development on `main` is at Alpha 7. See the [roadmap](ROADMAP.md) for the next release and compatibility checks.
+The direct download contains Alpha 1. The source on `main` contains Alpha 7.
 
 An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load a colony and click **Trainer** in the bottom bar. The game pauses while the menu is open.
 
@@ -25,9 +25,9 @@ An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load
 
 The first alpha was tested on **RimWorld 1.7.5021 rev1365** with **Royalty, Ideology, Biotech, Anomaly, and Odyssey** active together. The test covered item search, custom material selection, multiple-item placement, and saving and reloading a colony after an item spawn.
 
-The mod declares no external mod dependencies. Separate DLC combinations, RimWorld 1.6, and third-party mod packs are still awaiting playtesting. Special items that require extra game data, such as corpses and genepacks, are excluded from the spawn catalog.
+Alpha 7 builds against the RimWorld 1.7.5021 rev1365 game assemblies. The mod declares no external mod dependencies. The item catalog excludes special items that require extra game data, such as corpses and genepacks.
 
-## Upcoming alpha features
+## Features in Alpha 7 source
 
 The trainer uses a category sidebar for **Items**, **Colonists**, **Research**, and **Construction**. **DLC tools** lists the expansions that are active and have trainer actions. Use **Find a function** to jump to a matching action.
 
