@@ -28,6 +28,7 @@
           DestinationFiles="@(ModFile->'$(ModOutput)/%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutput)/Assemblies" />
     <Copy SourceFiles="$(TargetDir)0Harmony.dll" DestinationFolder="$(ModOutput)/Assemblies" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/../LICENSE;$(MSBuildProjectDirectory)/../NOTICE" DestinationFolder="$(ModOutput)" />
     <Copy SourceFiles="$(PkgLib_Harmony)/LICENSE" DestinationFiles="$(ModOutput)/About/Harmony-LICENSE.txt" />
   </Target>
 </Project>

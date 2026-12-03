@@ -123,3 +123,7 @@ dotnet build .\src\RimWorldTrainer.csproj -c Release "-p:RimWorldDir=C:\Path\To\
 ```
 
 Copy `artifacts/RimWorldTrainer` to the game's `Mods` directory. The build references game assemblies from your local installation.
+
+## License and attribution
+
+RimWorld Trainer code authored by Leak1337 is licensed under the [Apache License 2.0](LICENSE). When redistributing the code or a derivative, include the license and retain the applicable attribution in [NOTICE](NOTICE), including the original repository URL, as required by section 4. Harmony and other third-party materials retain their own licenses. This license does not apply to RimWorld or its game assemblies.
