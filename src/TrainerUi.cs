@@ -7,17 +7,29 @@ namespace RimWorldTrainer;
 
 internal static class TrainerUi
 {
-    public static readonly Color Canvas = new(0.076f, 0.091f, 0.088f);
-    public static readonly Color Surface = new(0.117f, 0.139f, 0.131f);
-    public static readonly Color Raised = new(0.156f, 0.181f, 0.165f);
-    public static readonly Color Border = new(0.231f, 0.268f, 0.245f);
-    public static readonly Color Ink = new(0.945f, 0.947f, 0.899f);
-    public static readonly Color Accent = new(0.714f, 0.836f, 0.634f);
-    public static readonly Color AccentSurface = new(0.214f, 0.277f, 0.209f);
-    public static readonly Color TextMuted = new(0.692f, 0.745f, 0.695f);
-    public static readonly Color TextDisabled = new(0.535f, 0.58f, 0.545f);
-    public static readonly Color TextWarning = new(0.925f, 0.776f, 0.523f);
-    public static readonly Color Danger = new(1f, 0.665f, 0.568f);
+    public const float Gap = 12f;
+    public const float Padding = 12f;
+    public const float ControlHeight = 32f;
+    public const float ToggleHeight = 68f;
+
+    public static readonly Color Canvas = new Color32(16, 21, 28, 255);
+    public static readonly Color Surface = new Color32(24, 31, 40, 255);
+    public static readonly Color Raised = new Color32(33, 43, 54, 255);
+    public static readonly Color Border = new Color32(48, 61, 75, 255);
+    public static readonly Color Ink = new Color32(239, 244, 249, 255);
+    public static readonly Color Accent = new Color32(134, 224, 204, 255);
+    public static readonly Color AccentSurface = new Color32(29, 61, 61, 255);
+    public static readonly Color TextMuted = new Color32(173, 187, 200, 255);
+    public static readonly Color TextDisabled = new Color32(128, 141, 156, 255);
+    public static readonly Color TextWarning = new Color32(239, 197, 126, 255);
+    public static readonly Color Danger = new Color32(255, 164, 153, 255);
+
+    private static readonly Color DangerSurface = new Color32(68, 40, 45, 255);
+    private static readonly Color ButtonHover = new Color32(43, 55, 69, 255);
+    private static readonly Color ScrollThumb = new Color32(83, 105, 121, 255);
+    private static readonly Dictionary<GameFont, GUIStyle> FieldStyles = [];
+
+    public static IWindowDrawing WindowDrawing { get; } = new TrainerWindowDrawing();
 
     public static Map? CurrentMap => WorldRendererUtility.WorldRendered ? null : Find.CurrentMap;
 
@@ -35,7 +47,9 @@ internal static class TrainerUi
         Rule(rect.x, rect.yMax, rect.width);
     }
 
-    public static void DrawCard(Rect rect) => Widgets.DrawBoxSolidWithOutline(rect, Surface, Border);
+    public static void DrawCard(Rect rect, bool hovered = false, bool selected = false) =>
+        Widgets.DrawBoxSolidWithOutline(rect, selected ? AccentSurface : hovered ? Raised : Surface,
+            selected || hovered ? Accent : Border);
 
     public static void Rule(float x, float y, float width) =>
         Widgets.DrawBoxSolid(new Rect(x, y, width, 1f), Border);
@@ -43,8 +57,32 @@ internal static class TrainerUi
     public static void DrawRow(Rect rect, int index, bool selected = false, bool interactive = false)
     {
         bool hover = interactive && Mouse.IsOver(rect);
-        Widgets.DrawBoxSolid(rect, selected || hover ? AccentSurface : index % 2 == 0 ? Raised : Surface);
-        if (selected) Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, 3f, rect.height), Accent);
+        Widgets.DrawBoxSolid(rect, selected ? AccentSurface : hover ? ButtonHover : index % 2 == 0 ? Raised : Surface);
+    }
+
+    public static bool NavigationItem(Rect rect, string label, bool selected, GameFont font = GameFont.Small,
+        TextAnchor anchor = TextAnchor.MiddleLeft)
+    {
+        if (rect.width <= 0f || rect.height <= 0f) return false;
+        if (selected || Mouse.IsOver(rect)) Widgets.DrawBoxSolid(rect, selected ? AccentSurface : Raised);
+        if (selected) Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, 2f, rect.height), Accent);
+        TextAt(rect.ContractedBy(9f, 0f), label, selected ? Accent : TextMuted, font, anchor);
+        return Widgets.ButtonInvisible(rect);
+    }
+
+    public static void EndScrollView(Rect viewport, Vector2 scroll, float contentHeight)
+    {
+        Widgets.EndScrollView();
+        float overflow = contentHeight - viewport.height;
+        if (overflow <= 0f || viewport.height <= 0f || viewport.width < 16f || Event.current?.type != EventType.Repaint)
+            return;
+
+        // The game still handles the full-width scrollbar for dragging and clicks.
+        Rect track = new(viewport.xMax - 16f, viewport.y, 16f, viewport.height);
+        float thumbHeight = Math.Min(track.height, Math.Max(20f, track.height * track.height / contentHeight));
+        float thumbY = track.y + Math.Clamp(scroll.y / overflow, 0f, 1f) * (track.height - thumbHeight);
+        Widgets.DrawBoxSolid(track, Canvas);
+        Widgets.DrawBoxSolid(new Rect(track.center.x - 3f, thumbY, 6f, thumbHeight), ScrollThumb);
     }
 
     public static void TextAt(Rect rect, string text, Color color, GameFont font = GameFont.Small,
@@ -77,13 +115,85 @@ internal static class TrainerUi
         GUI.color = previousColor;
     }
 
-    public static bool Button(Rect rect, string label, bool active = true, bool primary = false)
+    public static bool Button(Rect rect, string label, bool active = true, bool primary = false, bool destructive = false)
     {
         if (rect.width <= 0f || rect.height <= 0f) return false;
-        Color background = !active ? Surface : primary ? AccentSurface : Raised;
-        Color text = !active ? TextDisabled : primary ? Accent : Ink;
-        Color border = active && primary ? Accent : Border;
-        return Widgets.CustomButtonText(ref rect, label, background, text, border, active: active) && active;
+        bool hovered = active && Mouse.IsOver(rect);
+        Color text = !active ? TextDisabled : destructive ? Danger : primary ? Accent : Ink;
+        Color fill = !active ? Surface : destructive ? DangerSurface : primary ? AccentSurface : hovered ? ButtonHover : Raised;
+        Widgets.DrawBoxSolidWithOutline(rect, fill, hovered ? text : Border);
+        TextAt(rect.ContractedBy(6f, 0f), label, text, GameFont.Small, TextAnchor.MiddleCenter);
+        return active && Widgets.ButtonInvisible(rect);
+    }
+
+    public static string TextField(Rect rect, string value, int maxLength)
+    {
+        if (rect.width <= 2f || rect.height <= 2f) return value;
+        Widgets.DrawBoxSolidWithOutline(rect, Canvas, Mouse.IsOver(rect) ? TextMuted : Border);
+        if (!FieldStyles.TryGetValue(Text.Font, out GUIStyle? style))
+        {
+            style = new GUIStyle(Text.CurTextFieldStyle)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(8, 8, 0, 0)
+            };
+            foreach (GUIStyleState state in new[]
+                     { style.normal, style.hover, style.active, style.focused, style.onNormal, style.onHover, style.onActive, style.onFocused })
+            {
+                state.background = null;
+                state.textColor = Ink;
+            }
+            style.focused.textColor = Accent;
+            FieldStyles.Add(Text.Font, style);
+        }
+
+        string entered = GUI.TextField(rect.ContractedBy(1f), value, style);
+        return entered.Length <= maxLength ? entered : value;
+    }
+
+    public static int GridColumns(float width, float minimumCardWidth) => width >= 2f * minimumCardWidth + Gap ? 2 : 1;
+
+    public static float GridHeight(int count, int columns, float cardHeight) =>
+        ((count + columns - 1) / columns) * (cardHeight + Gap) - Gap;
+
+    public static Rect GridCell(Rect area, int index, int columns, float height)
+    {
+        float width = (area.width - (columns - 1) * Gap) / columns;
+        return new Rect(area.x + index % columns * (width + Gap), area.y + index / columns * (height + Gap), width, height);
+    }
+
+    public static bool ToggleCard(Rect bounds, string title, string description, bool available, bool enabled)
+    {
+        bool hovered = available && Mouse.IsOver(bounds);
+        DrawCard(bounds, hovered);
+        Rect area = bounds.ContractedBy(Padding, 0f);
+        float statusWidth = available ? 44f : 80f;
+        Rect status = new(area.xMax - statusWidth, area.y + 10f, statusWidth, 24f);
+        Widgets.DrawBoxSolid(status, enabled ? AccentSurface : Canvas);
+        TextAt(status, !available ? "Unavailable" : enabled ? "On" : "Off",
+            enabled ? Accent : available ? TextMuted : TextDisabled, GameFont.Tiny, TextAnchor.MiddleCenter);
+        TextAt(new Rect(area.x, area.y + 8f, area.width - statusWidth - 8f, 27f), title,
+            available ? Ink : TextDisabled);
+        string detail = available ? description : "Unavailable with this RimWorld build.";
+        TextAt(new Rect(area.x, area.y + 36f, area.width, 22f), detail, TextMuted, GameFont.Tiny);
+        RegisterTooltip(bounds, detail);
+        return available && Widgets.ButtonInvisible(bounds);
+    }
+
+    private sealed class TrainerWindowDrawing : DefaultWindowDrawing, IWindowDrawing
+    {
+        void IWindowDrawing.DoWindowBackground(Rect rect) => Widgets.DrawBoxSolidWithOutline(rect, Canvas, Border);
+
+        bool IWindowDrawing.DoCloseButton(Rect rect, string text) => Button(rect, text);
+
+        bool IWindowDrawing.DoClostButtonSmall(Rect window)
+        {
+            Rect rect = new(window.xMax - 23f, window.y + 4f, 19f, 19f);
+            bool hovered = Mouse.IsOver(rect);
+            if (hovered) Widgets.DrawBoxSolid(rect, Raised);
+            TextAt(rect, "×", hovered ? Ink : TextMuted, GameFont.Small, TextAnchor.MiddleCenter);
+            return Widgets.ButtonInvisible(rect);
+        }
     }
 
     public static void ConfirmChange(string preview, Action apply) =>
@@ -110,7 +220,8 @@ internal static class TrainerUi
             return;
         }
 
-        string label = selected is null ? "Choose colonist" : $"Colonist: {selected.LabelShortCap}";
+        string label = selected is null ? "Choose colonist  ▾" : $"{selected.LabelShortCap}  ▾";
+        RegisterTooltip(rect, selected?.LabelShortCap.ToString() ?? "Choose a colonist");
         if (!Button(rect, label)) return;
 
         var choices = map.mapPawns.FreeColonistsSpawned

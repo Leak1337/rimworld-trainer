@@ -70,7 +70,7 @@ internal sealed class BiotechPanel
         {
             Rect reason = new(panel.x, panel.y + 179f, panel.width, 28f);
             if (!controls.IsSelected(ActionIds.GrantBandwidth)) controls.HighlightPrerequisite(reason);
-            Widgets.Label(reason, "This colonist does not have a gene tracker.");
+            TrainerUi.TextAt(reason, "This colonist does not have a gene tracker.", TrainerUi.TextMuted);
         }
     }
 
@@ -116,7 +116,7 @@ internal sealed class BiotechPanel
     private void DrawGenes(Rect panel, Pawn pawn, Map map, Pawn_GeneTracker genes, ActionControls controls)
     {
         TrainerUi.TextAt(new Rect(panel.x, panel.y + 186f, 103f, 28f), "Find a gene", TrainerUi.TextMuted);
-        string nextQuery = Widgets.TextField(new Rect(panel.x + 106f, panel.y + 185f, panel.width - 106f, 30f), query, 80);
+        string nextQuery = TrainerUi.TextField(new Rect(panel.x + 106f, panel.y + 185f, panel.width - 106f, 30f), query, 80);
         if (nextQuery != query || matches is null)
         {
             query = nextQuery;
@@ -159,7 +159,7 @@ internal sealed class BiotechPanel
     {
         if (found.Length == 0)
         {
-            Widgets.Label(new Rect(viewport.x, viewport.y, viewport.width, 28f), "No matching supported genes.");
+            TrainerUi.TextAt(new Rect(viewport.x, viewport.y, viewport.width, 28f), "No matching supported genes.", TrainerUi.TextMuted);
             return;
         }
 
@@ -184,7 +184,7 @@ internal sealed class BiotechPanel
             }
         }
 
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, geneScroll, rowHeight * found.Length);
     }
 
     private static void EditGene(Pawn pawn, Map map, GeneDef gene, bool add)

@@ -95,7 +95,7 @@ internal sealed class ColonyProjectsPanel
             DrawColumns(row, plan.LabelCap, blocked ?? "Ready", ready: blocked is null);
         }
 
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(list, constructionScroll, plans.Length * rowHeight);
 
         static void DrawColumns(Rect row, string label, string status, bool heading = false, bool ready = false)
         {

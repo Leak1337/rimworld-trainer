@@ -5,7 +5,7 @@ using Verse;
 
 namespace RimWorldTrainer;
 
-internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window
+internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerUi.WindowDrawing)
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static PawnProfileTemplate? copied;
@@ -45,7 +45,6 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window
         Pawn[] roster = map.mapPawns.FreeColonistsSpawned.Where(pawn => ColonistActions.IsAvailable(pawn, map))
             .OrderBy(pawn => pawn.LabelShort, StringComparer.CurrentCultureIgnoreCase).ToArray();
         selected.RemoveAll(pawn => !roster.Contains(pawn));
-        Widgets.DrawBoxSolid(bounds, TrainerUi.Canvas);
         float rosterWidth = Math.Min(195f, bounds.width * 0.30f);
         DrawRoster(new Rect(bounds.x, bounds.y, rosterWidth, bounds.height), roster);
         float bodyX = bounds.x + rosterWidth + 14f;
@@ -116,7 +115,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window
             else selected.Add(pawn);
             SelectField(null);
         }
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, rosterScroll, contentHeight);
     }
 
     private void DrawToolbar(Rect body, PawnProfiles profiles, bool compact)
@@ -200,7 +199,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window
         float searchX = x + categoryWidth + 8f;
         float searchWidth = body.xMax - searchX - (toolsWidth > 0f ? toolsWidth + 8f : 0f);
         Rect search = new(searchX, filtersY, searchWidth, 29f);
-        string filter = Widgets.TextField(search, query, 80);
+        string filter = TrainerUi.TextField(search, query, 80);
         TrainerUi.RegisterTooltip(search, "Filter fields by name or internal ID.");
         if (filter != query)
         {
@@ -252,7 +251,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window
             TrainerUi.RegisterTooltip(r, entry is null ? $"{field.Label} · {value}" :
                 $"{field.Label} · {value}\nOriginal: {Display(field, entry.Original)}");
         }
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, rowScroll, height);
     }
 
     private static void DrawFieldColumns(Rect row, string label, string value, bool locked = false,
@@ -284,7 +283,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window
         bool choices = field.Choices is { Count: > 0 };
         float width = area.width - (field.Lockable ? 2f : 1f) * (action + 5f) - (choices ? 87f : 0f);
         string value = typed ? draft : live;
-        string next = Widgets.TextField(new Rect(area.x, y, width, 29f), value, 4000);
+        string next = TrainerUi.TextField(new Rect(area.x, y, width, 29f), value, 4000);
         if (next != value) { draft = next; typed = true; }
         if (choices && TrainerUi.Button(new Rect(area.x + width + 5f, y, 77f, 29f), "Browse"))
         {
@@ -406,7 +405,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window
         Find.WindowStack.Add(new FloatMenu(entries.Select(entry => new FloatMenuOption(entry.Label, entry.Action)).ToList()));
 }
 
-internal sealed class PawnOptionWindow(string title, IReadOnlyList<PawnChoice> choices, Action<string> select) : Window
+internal sealed class PawnOptionWindow(string title, IReadOnlyList<PawnChoice> choices, Action<string> select) : Window(TrainerUi.WindowDrawing)
 {
     private string search = "";
     private Vector2 scroll;
@@ -422,9 +421,8 @@ internal sealed class PawnOptionWindow(string title, IReadOnlyList<PawnChoice> c
 
     public override void DoWindowContents(Rect bounds)
     {
-        Widgets.DrawBoxSolid(bounds, TrainerUi.Canvas);
         TrainerUi.GroupHeading(new Rect(0f, 0f, bounds.width - 30f, 26f), title);
-        string query = Widgets.TextField(new Rect(0f, 35f, bounds.width, 29f), search, 100);
+        string query = TrainerUi.TextField(new Rect(0f, 35f, bounds.width, 29f), search, 100);
         if (query != search) { search = query; scroll = Vector2.zero; }
         PawnChoice[] matches = choices.Where(choice => choice.Label.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                 choice.Value.Contains(search, StringComparison.OrdinalIgnoreCase))
@@ -452,11 +450,11 @@ internal sealed class PawnOptionWindow(string title, IReadOnlyList<PawnChoice> c
             select(match.Value);
             break;
         }
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, scroll, height);
     }
 }
 
-internal sealed class PawnSpawnerWindow(Map map, Pawn? anchor, Action<Pawn> spawned) : Window
+internal sealed class PawnSpawnerWindow(Map map, Pawn? anchor, Action<Pawn> spawned) : Window(TrainerUi.WindowDrawing)
 {
     private string age = "";
     private string minimum = "0";
@@ -473,12 +471,11 @@ internal sealed class PawnSpawnerWindow(Map map, Pawn? anchor, Action<Pawn> spaw
 
     public override void DoWindowContents(Rect bounds)
     {
-        Widgets.DrawBoxSolid(bounds, TrainerUi.Canvas);
         TrainerUi.GroupHeading(new Rect(0f, 0f, bounds.width - 28f, 28f), "Generate a colonist");
-        Widgets.Label(new Rect(0f, 38f, 203f, 30f), "Biological age (blank for random)");
-        age = Widgets.TextField(new Rect(207f, 38f, bounds.width - 207f, 29f), age, 3);
-        Widgets.Label(new Rect(0f, 73f, 203f, 30f), "Minimum enabled skill level");
-        minimum = Widgets.TextField(new Rect(207f, 73f, bounds.width - 207f, 29f), minimum, 2);
+        TrainerUi.TextAt(new Rect(0f, 38f, 203f, 30f), "Biological age (blank for random)", TrainerUi.TextMuted);
+        age = TrainerUi.TextField(new Rect(207f, 38f, bounds.width - 207f, 29f), age, 3);
+        TrainerUi.TextAt(new Rect(0f, 73f, 203f, 30f), "Minimum enabled skill level", TrainerUi.TextMuted);
+        minimum = TrainerUi.TextField(new Rect(207f, 73f, bounds.width - 207f, 29f), minimum, 2);
         if (TrainerUi.Button(new Rect(0f, 108f, bounds.width, 30f), $"Gender: {gender?.ToString() ?? "Random"}"))
             PawnEditorWindow.Menu([
                 ("Random", () => gender = null), ("Male", () => gender = Gender.Male), ("Female", () => gender = Gender.Female)

@@ -48,14 +48,12 @@ internal static class BasicCheatPanel
         ])
     ];
 
-    private const float Gap = 9f;
-    private const float RowHeight = 61f;
-    private const float HeadingHeight = 34f;
-    private const float IntroHeight = 24f;
-    private static int Columns(float width) => width >= 725f ? 3 : width >= 480f ? 2 : 1;
-    private static int Rows(RuleGroup group, int columns) => (group.Rules.Length + columns - 1) / columns;
+    private const float HeadingHeight = 36f;
+    private const float IntroHeight = 30f;
+    private static int Columns(float width) => TrainerUi.GridColumns(width, 256f);
     public static float Height(float width) =>
-        IntroHeight + Groups.Sum(group => HeadingHeight + Rows(group, Columns(width)) * (RowHeight + Gap));
+        IntroHeight + Groups.Sum(group => HeadingHeight + TrainerUi.GridHeight(group.Rules.Length, Columns(width),
+            TrainerUi.ToggleHeight) + TrainerUi.Gap);
 
     public static void Draw(Rect panel)
     {
@@ -63,40 +61,25 @@ internal static class BasicCheatPanel
         TrainerUi.TextAt(new Rect(panel.x, panel.y, panel.width, IntroHeight),
             $"{EnabledCount(session)} active · Saved with this colony", TrainerUi.TextMuted);
         int columns = Columns(panel.width);
-        float width = (panel.width - (columns - 1) * Gap) / columns;
         float y = panel.y + IntroHeight;
         foreach (RuleGroup group in Groups)
         {
-            TrainerUi.TextAt(new Rect(panel.x, y, panel.width, HeadingHeight - 4f), group.Title, TrainerUi.Ink);
+            TrainerUi.GroupHeading(new Rect(panel.x, y, panel.width, HeadingHeight - 8f), group.Title);
             y += HeadingHeight;
+            Rect groupArea = new(panel.x, y, panel.width, 0f);
             for (int i = 0; i < group.Rules.Length; i++)
             {
-                Rect rect = new(panel.x + i % columns * (width + Gap), y + i / columns * (RowHeight + Gap), width, RowHeight);
+                Rect rect = TrainerUi.GridCell(groupArea, i, columns, TrainerUi.ToggleHeight);
                 DrawRule(rect, group.Rules[i], session);
             }
-            y += Rows(group, columns) * (RowHeight + Gap);
+            y += TrainerUi.GridHeight(group.Rules.Length, columns, TrainerUi.ToggleHeight) + TrainerUi.Gap;
         }
     }
 
     private static void DrawRule(Rect rect, Rule rule, DashboardSession session)
     {
-        bool available = BasicCheatHooks.Supports(rule.Flag);
         bool enabled = session.Enabled(rule.Flag);
-        bool hovered = available && Mouse.IsOver(rect);
-        Widgets.DrawBoxSolidWithOutline(rect, hovered ? TrainerUi.Raised : TrainerUi.Surface,
-            enabled ? TrainerUi.Accent : TrainerUi.Border);
-        if (enabled) Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, 3f, rect.height), TrainerUi.Accent);
-        TrainerUi.TextAt(new Rect(rect.x + 11f, rect.y + 8f, rect.width - 68f, 23f),
-            rule.Title, available ? TrainerUi.Ink : TrainerUi.TextDisabled);
-        Rect state = new(rect.xMax - 45f, rect.y + 8f, 34f, 23f);
-        Widgets.DrawBoxSolid(state, enabled ? TrainerUi.AccentSurface : TrainerUi.Canvas);
-        TrainerUi.TextAt(state, enabled ? "On" : "Off", enabled ? TrainerUi.Accent : TrainerUi.TextMuted,
-            GameFont.Tiny, TextAnchor.MiddleCenter);
-        string description = available ? rule.Description : "Unavailable with this RimWorld build.";
-        TrainerUi.TextAt(new Rect(rect.x + 11f, rect.y + 34f, rect.width - 22f, 20f),
-            description, TrainerUi.TextMuted, GameFont.Tiny);
-        TrainerUi.RegisterTooltip(rect, description);
-        if (available && Widgets.ButtonInvisible(rect))
+        if (TrainerUi.ToggleCard(rect, rule.Title, rule.Description, BasicCheatHooks.Supports(rule.Flag), enabled))
         {
             session.BasicRules ^= rule.Flag;
             DashboardSession.Record($"{rule.Title} {(enabled ? "disabled" : "enabled")}.");

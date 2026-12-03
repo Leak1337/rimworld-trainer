@@ -138,9 +138,9 @@ internal sealed class ColonistPanel
             return;
         }
 
-        Widgets.Label(new Rect(0f, y + 45f, 94f, 28f), "Base level");
+        TrainerUi.TextAt(new Rect(0f, y + 45f, 94f, 28f), "Base level", TrainerUi.TextMuted);
         Rect levelField = new(96f, y + 43f, 66f, 31f);
-        levelText = Widgets.TextField(levelField, levelText, 3);
+        levelText = TrainerUi.TextField(levelField, levelText, 3);
         bool validLevel = int.TryParse(levelText, out int level) && level is >= SkillRecord.MinLevel and <= SkillRecord.MaxLevel;
         bool canApply = validLevel && !skill.TotallyDisabled && skill.GetLevel(false) != level;
         if (controls.Button(ActionIds.SetSkill, new Rect(panel.width - 138f, y + 43f, 138f, 31f), "Set level", SkillHelp, canApply))

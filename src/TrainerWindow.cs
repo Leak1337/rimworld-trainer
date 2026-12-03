@@ -16,7 +16,9 @@ internal sealed class TrainerWindow : Window
     private static readonly Section[] QuickSections = [Section.Dashboard, Section.BasicCheats, Section.Combat, Section.World, Section.Favorites, Section.Functions];
     private static readonly Section[] ColonySections = [Section.Colony, Section.Items, Section.Colonists, Section.Research, Section.Construction, Section.Checkpoints];
     private static readonly Section[] DlcSections = [Section.Royalty, Section.Ideology, Section.Biotech, Section.Anomaly, Section.Odyssey];
-    private const float NavHeadingHeight = 24f;
+    private const float HeaderHeight = 56f;
+    private const float SectionHeaderHeight = 48f;
+    private const float NavHeadingHeight = 26f;
     private const float NavRowHeight = 32f;
     private const string FunctionSearchControl = "RimWorldTrainerFunctionSearch";
     private static readonly ActionLink[] Actions =
@@ -70,6 +72,7 @@ internal sealed class TrainerWindow : Window
     private readonly bool pinned = TrainerMod.Instance?.Dashboard.Pinned == true;
 
     public TrainerWindow(KeyBindingDef? hotkey, ItemsPanel? placementDraft = null, bool openWorld = false)
+        : base(TrainerUi.WindowDrawing)
     {
         this.hotkey = hotkey;
         dashboard = new DashboardPanel(OpenColonist, () => Navigate(Section.Items, ActionIds.SpawnItems),
@@ -78,7 +81,6 @@ internal sealed class TrainerWindow : Window
         activeSection = openWorld ? Section.World : placementDraft is null ? Section.Dashboard : Section.Items;
         revealNavigation = openWorld || placementDraft is not null;
         UpdateFavorites();
-        doCloseX = true;
         closeOnAccept = false;
         if (pinned) layer = WindowLayer.Dialog;
         draggable = pinned;
@@ -103,20 +105,19 @@ internal sealed class TrainerWindow : Window
 
     public override void DoWindowContents(Rect bounds)
     {
-        const float bodyTop = 76f;
-        Widgets.DrawBoxSolid(bounds, TrainerUi.Canvas);
-        DrawHeader(new Rect(0f, 0f, bounds.width, 64f));
-        float navigationWidth = Math.Min(218f, bounds.width * 0.25f);
-        DrawNavigation(new Rect(0f, bodyTop, navigationWidth, bounds.height - bodyTop));
-        float contentX = navigationWidth + 18f;
-        Rect frame = new(contentX, bodyTop, bounds.width - contentX, bounds.height - bodyTop);
+        float bodyTop = bounds.y + HeaderHeight + TrainerUi.Gap;
+        DrawHeader(new Rect(bounds.x, bounds.y, bounds.width, HeaderHeight));
+        if (bounds.yMax <= bodyTop) return;
+        float navigationWidth = Math.Min(Math.Clamp(bounds.width * 0.26f, 164f, 214f), bounds.width * 0.42f);
+        DrawNavigation(new Rect(bounds.x, bodyTop, navigationWidth, bounds.yMax - bodyTop));
+        float contentX = bounds.x + navigationWidth + TrainerUi.Gap;
+        Rect content = new(contentX, bodyTop, bounds.xMax - contentX, bounds.yMax - bodyTop);
         if (activeSection == Section.Dashboard && string.IsNullOrWhiteSpace(actionQuery))
         {
-            dashboard.Draw(new Rect(frame.x, frame.y, frame.width - 4f, frame.height));
+            dashboard.Draw(content);
             return;
         }
 
-        Rect content = new(frame.x, frame.y, frame.width - 4f, frame.height);
         if (!string.IsNullOrWhiteSpace(actionQuery))
         {
             DrawActionList(content, "Search results", actionMatches, "No matching functions.");
@@ -136,17 +137,17 @@ internal sealed class TrainerWindow : Window
         }
 
         DrawSectionHeading(content, SectionTitle(activeSection), SectionContext());
-        Rect panel = new(content.x, content.y + 56f, content.width, Math.Max(0f, content.height - 56f));
-        if (panel.height <= 0f) return;
+        Rect panel = new(content.x, content.y + SectionHeaderHeight, content.width, content.height - SectionHeaderHeight);
+        if (panel.height <= 0f || panel.width <= 18f) return;
         float MinimumHeight(float width) => activeSection switch
         {
             Section.Items => 375f,
-            Section.Colony => width >= 535f ? 350f : 417f,
+            Section.Colony => ColonyPanel.Height(width),
             Section.Biotech => 424f,
             Section.Colonists => 366f,
             Section.Ideology => 310f,
             Section.BasicCheats => BasicCheatPanel.Height(width),
-            Section.Combat => 435f,
+            Section.Combat => CombatPanel.Height(width),
             Section.World => WorldPanel.Height(width),
             _ => 252f
         };
@@ -164,33 +165,37 @@ internal sealed class TrainerWindow : Window
         Rect scrollContent = new(0f, 0f, scrollWidth, minimumHeight);
         Widgets.BeginScrollView(panel, ref panelScroll, scrollContent);
         DrawSection(scrollContent);
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(panel, panelScroll, minimumHeight);
         panelScroll.y = controls.Reveal(panelScroll.y, panel.height, minimumHeight);
     }
 
     private void DrawHeader(Rect header)
     {
-        TrainerUi.DrawCard(header);
-        Widgets.DrawBoxSolid(new Rect(header.x, header.y, 3f, header.height), TrainerUi.Accent);
-        float toggleX = header.xMax - 151f;
-        DrawHeading(new Rect(header.x + 15f, header.y + 7f, toggleX - 25f, 34f), "RimWorld Trainer");
-        TrainerUi.LabelMuted(new Rect(header.x + 15f, header.y + 38f, header.width - 166f, 24f),
-            $"RimWorld {VersionControl.CurrentVersionStringWithRev}  ·  Active DLCs: {ActiveExpansions()}");
+        float buttonY = header.y + 9f;
+        Rect close = new(header.xMax - TrainerUi.ControlHeight, buttonY, TrainerUi.ControlHeight, TrainerUi.ControlHeight);
+        Rect tooltips = new(close.x - 116f, buttonY, 108f, close.height);
+        float titleWidth = tooltips.x - header.x - TrainerUi.Gap;
+        DrawHeading(new Rect(header.x, header.y, titleWidth, 31f), "RimWorld Trainer");
+        string version = $"RimWorld {VersionControl.CurrentVersionStringWithRev}";
+        if (hotkey is not null && hotkey.MainKey != KeyCode.None) version += $"  ·  {hotkey.MainKeyLabel}";
+        Rect versionRow = new(header.x, header.y + 31f, titleWidth, 18f);
+        TrainerUi.TextAt(versionRow, version, TrainerUi.TextMuted, GameFont.Tiny);
+        TrainerUi.RegisterTooltip(versionRow, $"Active DLCs: {ActiveExpansions()}");
 
         if (TrainerMod.Instance is { } mod)
         {
-            Rect toggle = new(toggleX, header.y + 6f, 110f, 29f);
             string label = mod.ShowTooltips ? "Tooltips on" : "Tooltips off";
-            if (TrainerUi.Button(toggle, label)) mod.ShowTooltips = !mod.ShowTooltips;
+            if (TrainerUi.Button(tooltips, label)) mod.ShowTooltips = !mod.ShowTooltips;
         }
 
-        if (hotkey is not null && hotkey.MainKey != KeyCode.None)
-            TrainerUi.LabelMuted(new Rect(toggleX, header.y + 38f, 142f, 24f), $"Open key: {hotkey.MainKeyLabel}");
+        TrainerUi.RegisterTooltip(close, "Close trainer");
+        if (TrainerUi.Button(close, "×")) Close();
+        TrainerUi.Rule(header.x, header.yMax - 1f, header.width);
     }
 
     private string? SectionContext() => activeSection switch
     {
-        Section.Items or Section.Colony or Section.Colonists or Section.Construction or Section.Royalty or
+        Section.Items or Section.Colony or Section.Colonists or Section.Combat or Section.World or Section.Construction or Section.Royalty or
             Section.Ideology or Section.Biotech or Section.Odyssey =>
             TrainerUi.CurrentMap is { } map ? map.Parent?.LabelCap.ToString() : "No colony map selected",
         Section.BasicCheats or Section.Checkpoints => "Current save",
@@ -204,7 +209,7 @@ internal sealed class TrainerWindow : Window
         if (context is not null && titleWidth < content.width)
             TrainerUi.TextAt(new Rect(content.x + titleWidth + 8f, content.y + 4f, content.width - titleWidth - 8f, 30f),
                 context, TrainerUi.TextMuted, GameFont.Tiny, TextAnchor.MiddleRight);
-        TrainerUi.Rule(content.x, content.y + 43f, content.width);
+        TrainerUi.Rule(content.x, content.y + 38f, content.width);
     }
 
     private void DrawSection(Rect panel)
@@ -298,17 +303,17 @@ internal sealed class TrainerWindow : Window
     private void DrawNavigation(Rect bounds)
     {
         TrainerUi.DrawCard(bounds);
-        const float inset = 11f;
         const float clearWidth = 28f;
         float clearSpace = actionQuery.Length > 0 ? clearWidth + 4f : 0f;
-        Rect field = new(bounds.x + inset, bounds.y + 31f, bounds.width - inset * 2f - clearSpace, 30f);
-        TrainerUi.LabelMuted(new Rect(field.x, bounds.y + 7f, bounds.width - inset * 2f, 22f), "Find a function");
+        Rect inner = bounds.ContractedBy(TrainerUi.Padding);
+        Rect field = new(inner.x, inner.y + 22f, inner.width - clearSpace, TrainerUi.ControlHeight);
+        TrainerUi.TextAt(new Rect(inner.x, inner.y - 2f, inner.width, 20f), "Find a function", TrainerUi.TextMuted, GameFont.Tiny);
         Event input = Event.current;
         bool openMatch = input.type == EventType.KeyDown &&
             (input.keyCode is KeyCode.Return or KeyCode.KeypadEnter) &&
             GUI.GetNameOfFocusedControl() == FunctionSearchControl;
         GUI.SetNextControlName(FunctionSearchControl);
-        string query = Widgets.TextField(field, actionQuery, 64);
+        string query = TrainerUi.TextField(field, actionQuery, 64);
         if (clearSpace > 0f && TrainerUi.Button(new Rect(field.xMax + 4f, field.y, clearWidth, field.height), "×"))
         {
             query = "";
@@ -332,8 +337,9 @@ internal sealed class TrainerWindow : Window
             if (input.type != EventType.Used) input.Use();
         }
 
-        float navigationTop = field.yMax + 12f;
-        Rect viewport = new(bounds.x + 7f, navigationTop, bounds.width - 14f, Math.Max(0f, bounds.yMax - navigationTop - 7f));
+        float navigationTop = field.yMax + TrainerUi.Gap;
+        Rect viewport = new(inner.x, navigationTop, inner.width, inner.yMax - navigationTop);
+        if (viewport.height <= 0f || viewport.width <= 18f) return;
         float rowsHeight = GroupHeight(QuickSections) + GroupHeight(ColonySections);
         if (expansionSections.Length > 0) rowsHeight += GroupHeight(expansionSections);
         float rowWidth = viewport.width - (rowsHeight > viewport.height ? 18f : 0f);
@@ -344,7 +350,7 @@ internal sealed class TrainerWindow : Window
         DrawNavigationGroup("Colony tools", ColonySections, rowWidth, ref y, ref selectedRow);
         if (expansionSections.Length > 0)
             DrawNavigationGroup("Expansions", expansionSections, rowWidth, ref y, ref selectedRow);
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, navigationScroll, rowsHeight);
 
         if (revealNavigation && selectedRow is { } destination)
         {
@@ -360,25 +366,22 @@ internal sealed class TrainerWindow : Window
     {
         TrainerUi.TextAt(new Rect(9f, y, width - 18f, NavHeadingHeight), heading, TrainerUi.TextMuted, GameFont.Tiny);
         y += NavHeadingHeight;
+        bool compact = width < 142f;
         foreach (Section section in sections)
         {
             Rect row = new(0f, y, width, NavRowHeight - 3f);
             bool selected = section == activeSection && string.IsNullOrWhiteSpace(actionQuery);
-            if (selected)
-            {
-                selectedRow = row;
-                Widgets.DrawBoxSolid(row, TrainerUi.AccentSurface);
-                Widgets.DrawBoxSolid(new Rect(row.x, row.y, 3f, row.height), TrainerUi.Accent);
-            }
-            else if (Mouse.IsOver(row))
-            {
-                Widgets.DrawBoxSolid(row, TrainerUi.Raised);
-            }
-
+            if (selected) selectedRow = row;
             string title = SectionTitle(section);
-            TrainerUi.TextAt(new Rect(row.x + 11f, row.y, row.width - 19f, row.height), title,
-                selected ? TrainerUi.Accent : TrainerUi.Ink);
-            if (Widgets.ButtonInvisible(row)) Navigate(section);
+            string label = compact ? section switch
+            {
+                Section.Combat => "Combat",
+                Section.World => "World",
+                Section.Functions => "Functions",
+                _ => title
+            } : title;
+            TrainerUi.RegisterTooltip(row, title);
+            if (TrainerUi.NavigationItem(row, label, selected, compact ? GameFont.Tiny : GameFont.Small)) Navigate(section);
             y += NavRowHeight;
         }
 
@@ -418,7 +421,8 @@ internal sealed class TrainerWindow : Window
     private void DrawActionList(Rect content, string heading, ActionLink[] links, string emptyMessage)
     {
         DrawSectionHeading(content, heading, $"{links.Length:N0} {(links.Length == 1 ? "function" : "functions")}");
-        Rect viewport = new(content.x, content.y + 56f, content.width, Math.Max(0f, content.height - 56f));
+        Rect viewport = new(content.x, content.y + SectionHeaderHeight, content.width, content.height - SectionHeaderHeight);
+        if (viewport.height <= 0f || viewport.width <= 18f) return;
         if (links.Length == 0)
         {
             Rect empty = new(viewport.x, viewport.y, viewport.width, 54f);
@@ -446,8 +450,7 @@ internal sealed class TrainerWindow : Window
             bool canPin = mod is not null && (available || pinned);
             Rect card = new(0f, y, width, rowHeight - 5f);
             Rect linksArea = new(0f, y, width - (canPin ? pinWidth + 12f : 0f), card.height);
-            Color surface = available && Mouse.IsOver(linksArea) ? TrainerUi.AccentSurface : TrainerUi.Surface;
-            Widgets.DrawBoxSolidWithOutline(card, surface, TrainerUi.Border);
+            TrainerUi.DrawCard(card, hovered: available && Mouse.IsOver(linksArea));
             float nameWidth = linksArea.width - 24f;
             if (linksArea.width >= 330f)
             {
@@ -479,7 +482,7 @@ internal sealed class TrainerWindow : Window
             }
         }
 
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, actionScroll, listHeight);
     }
 
     private void UpdateFavorites()

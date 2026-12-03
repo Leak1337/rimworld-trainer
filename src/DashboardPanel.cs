@@ -25,7 +25,7 @@ internal readonly record struct DashboardCard(Rect Bounds, float RowHeight, Dash
 
 internal sealed partial class DashboardPanel
 {
-    private const float Gap = 12f;
+    private const float Gap = TrainerUi.Gap;
     private const float HeaderHeight = 36f;
     private static readonly string[] FrontOrder =
         ["minimap", "roster", "alerts", "weather", "score", "stock", "population", "quick", "basic-cheats", "favorites", "saves", "notifications"];
@@ -134,7 +134,7 @@ internal sealed partial class DashboardPanel
         }
 
         if (editing) HandleDrag(cards, visible);
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, scroll, height);
     }
 
     private void Refresh()
@@ -187,9 +187,9 @@ internal sealed partial class DashboardPanel
     {
         DashboardWidget widget = widgets[tile.Id];
         bool target = dragged is not null && dragged != tile && pointerInView && Mouse.IsOver(bounds);
-        Widgets.DrawBoxSolidWithOutline(bounds, dragged == tile ? TrainerUi.AccentSurface : TrainerUi.Surface,
-            target ? TrainerUi.Accent : TrainerUi.Border);
-        Rect header = new(bounds.x + 13f, bounds.y + 4f, bounds.width - (editing ? 67f : 26f), 28f);
+        TrainerUi.DrawCard(bounds, hovered: target, selected: dragged == tile);
+        Rect header = new(bounds.x + TrainerUi.Padding, bounds.y + 4f,
+            bounds.width - TrainerUi.Padding * 2f - (editing ? 42f : 0f), 28f);
         string title = editing ? $"≡  {widget.Title}" : widget.Title;
         TrainerUi.TextAt(header, tile.Hidden ? $"{title}  ·  Hidden" : title,
             tile.Hidden ? TrainerUi.TextMuted : TrainerUi.Ink);
@@ -201,8 +201,9 @@ internal sealed partial class DashboardPanel
 
         if (!tile.Hidden)
         {
-            TrainerUi.Rule(bounds.x + 13f, bounds.y + HeaderHeight - 3f, bounds.width - 26f);
-            widget.Draw(new DashboardCard(new Rect(bounds.x + 13f, bounds.y + HeaderHeight + 4f, bounds.width - 26f,
+            float innerWidth = bounds.width - TrainerUi.Padding * 2f;
+            TrainerUi.Rule(header.x, bounds.y + HeaderHeight - 3f, innerWidth);
+            widget.Draw(new DashboardCard(new Rect(header.x, bounds.y + HeaderHeight + 4f, innerWidth,
                 tile.Rows * rowHeight), rowHeight, tile));
         }
     }
@@ -325,6 +326,7 @@ internal sealed class DashboardTextDialog : Window
     private string input;
 
     public DashboardTextDialog(string label, string value, Action<string> save)
+        : base(TrainerUi.WindowDrawing)
     {
         this.label = label;
         this.save = save;
@@ -338,9 +340,9 @@ internal sealed class DashboardTextDialog : Window
 
     public override void DoWindowContents(Rect bounds)
     {
-        TrainerUi.Label(new Rect(0f, 0f, bounds.width - 25f, 29f), label, Color.white);
-        input = Widgets.TextField(new Rect(0f, 39f, bounds.width - 92f, 30f), input, 36);
-        if (!TrainerUi.Button(new Rect(bounds.width - 82f, 39f, 82f, 30f), "Save",
+        TrainerUi.TextAt(new Rect(0f, 0f, bounds.width - 25f, 29f), label, TrainerUi.Ink);
+        input = TrainerUi.TextField(new Rect(0f, 39f, bounds.width - 92f, TrainerUi.ControlHeight), input, 36);
+        if (!TrainerUi.Button(new Rect(bounds.width - 82f, 39f, 82f, TrainerUi.ControlHeight), "Save",
                 !string.IsNullOrWhiteSpace(input), true)) return;
         Close();
         save(input.Trim());

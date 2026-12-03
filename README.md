@@ -30,7 +30,9 @@ Quick actions act on the map or the selected target. Clicking a colonist in the 
 
 Profiles are off by default and can enable automatic needs refills or battery charging. The selected profile is saved with the colony. The action counter, notification center and undo history cover the current session. Undo supports skill levels and passions while the target still matches the recorded change. Save comparisons require a dashboard snapshot for the same map, recorded by Trainer 1.0.1 or later.
 
-The minimap and enemy radar use visible map cells and enemies. The mod monitor reads declared compatibility metadata. The Colony Score and Smart Colony Analyzer use explicit rules for stock, health, security, power and building condition. See the [dashboard roadmap](DASHBOARD.md) for all modules.
+The minimap and enemy radar use visible map cells and enemies. The mod monitor reads declared compatibility metadata. The Colony Score and Smart Colony Analyzer use explicit rules for stock, health, security, power and building condition.
+
+See the [project roadmap](ROADMAP.md) for release checks and planned improvements.
 
 ## Basic cheats
 

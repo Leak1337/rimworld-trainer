@@ -5,7 +5,7 @@ using Verse;
 
 namespace RimWorldTrainer;
 
-internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<string> report) : Window
+internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<string> report) : Window(TrainerUi.WindowDrawing)
 {
     private PawnAutomationRule[] rules = [];
     private int selected = -1;
@@ -40,7 +40,6 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
         }
 
         Pawn[] available = targets.Where(pawn => ColonistActions.IsAvailable(pawn, map)).ToArray();
-        Widgets.DrawBoxSolid(bounds, TrainerUi.Canvas);
         TrainerUi.TextAt(new Rect(0f, 0f, bounds.width - 30f, 30f), "Automation rules", TrainerUi.Ink, GameFont.Medium);
         TrainerUi.TextAt(new Rect(0f, 35f, bounds.width, 25f),
             $"{targets[0].LabelShortCap} · {rules.Length} rules · {available.Length} selected", TrainerUi.TextMuted);
@@ -53,8 +52,8 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
         TrainerUi.TextAt(new Rect(width + 8f, y - 25f, width, 21f), "Action", TrainerUi.TextMuted, GameFont.Tiny);
         DrawTrigger(x: 0f, y, width, available);
         DrawAction(width + 8f, y, width, available);
-        Widgets.Label(new Rect(0f, y + 84f, 144f, 27f), "Cooldown (game ticks)");
-        interval = Widgets.TextField(new Rect(150f, y + 82f, 72f, 29f), interval, 5);
+        TrainerUi.TextAt(new Rect(0f, y + 84f, 144f, 27f), "Cooldown (game ticks)", TrainerUi.TextMuted);
+        interval = TrainerUi.TextField(new Rect(150f, y + 82f, 72f, 29f), interval, 5);
         if (TrainerUi.Button(new Rect(width + 8f, y + 82f, width, 29f), enabled ? "Rule enabled" : "Rule paused", primary: enabled))
             enabled = !enabled;
         DrawButtons(bounds.width, y + 122f);
@@ -107,7 +106,7 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
                 enabled = rule.Enabled;
             }
         }
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(area, scroll, height);
         if (rules.Length == 0)
             TrainerUi.LabelMuted(new Rect(area.x, area.y, area.width, 27f), "No rules. Choose a trigger and an action below.");
     }
@@ -122,7 +121,7 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
         if (!PawnAutomation.NeedsTrigger(trigger)) return;
         if (TrainerUi.Button(new Rect(x, y + 38f, width - 58f, 29f), NeedName(triggerNeed)))
             PickNeed(available, value => triggerNeed = value);
-        threshold = Widgets.TextField(new Rect(x + width - 52f, y + 38f, 52f, 29f), threshold, 3);
+        threshold = TrainerUi.TextField(new Rect(x + width - 52f, y + 38f, 52f, 29f), threshold, 3);
     }
 
     private void DrawAction(float x, float y, float width, Pawn[] available)

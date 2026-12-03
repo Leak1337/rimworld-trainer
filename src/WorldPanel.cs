@@ -6,29 +6,26 @@ namespace RimWorldTrainer;
 
 internal sealed class WorldPanel
 {
-    private const float CardHeight = 87f;
-    private const float Gap = 10f;
+    private const float CardHeight = 88f;
+    private static readonly string[] Titles = ["Raids", "Weather", "Temperature", "Time and season", "Traders",
+        "Fires", "Faction relations", "Teleport", "Map fog", "Simulation speed"];
     private Pawn? pawn;
 
-    internal static float Height(float width) => (width >= 490f ? 5 : 10) * (CardHeight + Gap);
+    private static int Columns(float width) => TrainerUi.GridColumns(width, 276f);
+    internal static float Height(float width) => TrainerUi.GridHeight(Titles.Length, Columns(width), CardHeight);
 
     internal void Draw(Rect panel, Action<Map, Pawn> teleport)
     {
         if (DashboardSession.CurrentSession is not { } session) return;
         Map? map = TrainerUi.CurrentMap;
         bool mapped = map is { Disposed: false };
-        int columns = panel.width >= 490f ? 2 : 1;
-        float width = (panel.width - (columns - 1) * Gap) / columns;
-        Rect[] bodies = new Rect[10];
-        string[] titles = ["Raids", "Weather", "Temperature", "Time and season", "Traders",
-            "Fires", "Faction relations", "Teleport", "Map fog", "Simulation speed"];
-        for (int i = 0; i < titles.Length; i++)
+        int columns = Columns(panel.width);
+        for (int i = 0; i < Titles.Length; i++)
         {
-            Rect box = new(panel.x + i % columns * (width + Gap), panel.y + i / columns * (CardHeight + Gap), width, CardHeight);
+            Rect box = TrainerUi.GridCell(panel, i, columns, CardHeight);
             TrainerUi.DrawCard(box);
-            Rect body = box.ContractedBy(9f);
-            bodies[i] = body;
-            TrainerUi.GroupHeading(new Rect(body.x, body.y, body.width, 22f), titles[i]);
+            Rect body = box.ContractedBy(TrainerUi.Padding);
+            TrainerUi.TextAt(new Rect(body.x, body.y, body.width, 24f), Titles[i], TrainerUi.Ink);
         }
 
         Pair(0, "Start a raid…", mapped, () =>
@@ -141,23 +138,28 @@ internal sealed class WorldPanel
 
         void One(int index, string label, bool active, Action apply)
         {
-            Rect body = bodies[index];
-            if (TrainerUi.Button(new Rect(body.x, body.yMax - 30f, body.width, 30f), label, active)) apply();
+            Rect body = TrainerUi.GridCell(panel, index, columns, CardHeight).ContractedBy(TrainerUi.Padding);
+            Rect rect = new(body.x, body.yMax - TrainerUi.ControlHeight, body.width, TrainerUi.ControlHeight);
+            TrainerUi.RegisterTooltip(rect, label);
+            if (TrainerUi.Button(rect, label, active)) apply();
         }
 
         void Pair(int index, string first, bool firstActive, Action firstAction, string second, bool secondActive, Action secondAction)
         {
             var (left, right) = Buttons(index);
+            TrainerUi.RegisterTooltip(left, first);
+            TrainerUi.RegisterTooltip(right, second);
             if (TrainerUi.Button(left, first, firstActive)) firstAction();
             if (TrainerUi.Button(right, second, secondActive)) secondAction();
         }
 
         (Rect, Rect) Buttons(int index)
         {
-            Rect body = bodies[index];
-            float half = (body.width - 6f) / 2f;
-            return (new Rect(body.x, body.yMax - 30f, half, 30f),
-                new Rect(body.xMax - half, body.yMax - 30f, half, 30f));
+            Rect body = TrainerUi.GridCell(panel, index, columns, CardHeight).ContractedBy(TrainerUi.Padding);
+            float half = (body.width - 8f) / 2f;
+            float y = body.yMax - TrainerUi.ControlHeight;
+            return (new Rect(body.x, y, half, TrainerUi.ControlHeight),
+                new Rect(body.xMax - half, y, half, TrainerUi.ControlHeight));
         }
     }
 

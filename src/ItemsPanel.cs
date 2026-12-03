@@ -36,7 +36,7 @@ internal sealed class ItemsPanel
         TrainerUi.DrawCard(catalogBox);
         Rect searchField = new(catalogBox.x + 12f, catalogBox.y + 32f, catalogBox.width - 24f, 30f);
         TrainerUi.TextAt(new Rect(searchField.x, catalogBox.y + 5f, searchField.width, 22f), "Search items", TrainerUi.Ink);
-        string query = Widgets.TextField(searchField, search, 100);
+        string query = TrainerUi.TextField(searchField, search, 100);
         if (matches is null || query != search)
         {
             search = query;
@@ -92,7 +92,7 @@ internal sealed class ItemsPanel
             }
         }
 
-        Widgets.EndScrollView();
+        TrainerUi.EndScrollView(viewport, scrollPosition, items.Length * RowHeight);
     }
 
     private void Select(ThingDef item)
@@ -122,7 +122,7 @@ internal sealed class ItemsPanel
         float y = content.y + 34f;
         TrainerUi.TextAt(new Rect(content.x, y, 58f, 29f), "Amount", TrainerUi.TextMuted);
         Rect amountField = new(content.x + 63f, y, 64f, 29f);
-        string enteredAmount = Widgets.TextField(amountField, amount, 5);
+        string enteredAmount = TrainerUi.TextField(amountField, amount, 5);
         if (enteredAmount != amount)
         {
             amount = enteredAmount;

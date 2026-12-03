@@ -24,47 +24,49 @@ internal static class CombatPanel
         (CombatRules.Buildings, "Indestructible Buildings", "Blocks damage to colony structures.")
     ];
 
+    private const float HeadingHeight = 36f;
+    private const float ActionsHeight = 116f;
+    private static int Columns(float width) => TrainerUi.GridColumns(width, 256f);
+    public static float Height(float width) => HeadingHeight + TrainerUi.GridHeight(Rules.Length, Columns(width),
+        TrainerUi.ToggleHeight) + TrainerUi.Gap + ActionsHeight;
+
     internal static void Draw(Rect panel)
     {
         if (DashboardSession.CurrentSession is not { } session) return;
-        TrainerUi.GroupHeading(new Rect(panel.x, panel.y, panel.width, 26f), "Persistent rules");
+        int columns = Columns(panel.width);
+        TrainerUi.GroupHeading(new Rect(panel.x, panel.y, panel.width, HeadingHeight - 8f), "Persistent rules");
+        Rect rules = new(panel.x, panel.y + HeadingHeight, panel.width,
+            TrainerUi.GridHeight(Rules.Length, columns, TrainerUi.ToggleHeight));
         for (int i = 0; i < Rules.Length; i++)
         {
             var (flag, title, detail) = Rules[i];
-            bool available = CombatHooks.Supports(flag);
             bool active = CombatHooks.Enabled(flag);
-            Rect row = new(panel.x, panel.y + 32f + i * 38f, panel.width, 34f);
-            TrainerUi.DrawRow(row, i, selected: active, interactive: available);
-            float nameWidth = Math.Min(205f, (row.width - 96f) * 0.62f);
-            TrainerUi.TextAt(new Rect(row.x + 10f, row.y, row.width >= 480f ? nameWidth : row.width - 108f, row.height),
-                title, available ? TrainerUi.Ink : TrainerUi.TextDisabled);
-            if (row.width >= 480f)
-                TrainerUi.TextAt(new Rect(row.x + nameWidth + 18f, row.y, row.width - nameWidth - 123f, row.height),
-                    detail, TrainerUi.TextMuted, GameFont.Tiny);
-            Rect toggle = new(row.xMax - 95f, row.y + 3f, 86f, 28f);
-            if (TrainerUi.Button(toggle, available ? active ? "On" : "Off" : "Unavailable", available, active))
+            Rect card = TrainerUi.GridCell(rules, i, columns, TrainerUi.ToggleHeight);
+            if (TrainerUi.ToggleCard(card, title, detail, CombatHooks.Supports(flag), active))
             {
                 session.CombatRules ^= flag;
                 DashboardSession.Record($"{title} {(active ? "disabled" : "enabled")}.");
             }
-            TrainerUi.RegisterTooltip(row, detail);
         }
 
         Map? map = TrainerUi.CurrentMap;
         Pawn[] enemies = map is null ? [] : CombatActions.Enemies(map);
         Pawn[] capturable = enemies.Where(CombatActions.CanCapture).ToArray();
         if (Find.Selector.SingleSelectedThing is Pawn selected && capturable.Contains(selected)) capturable = [selected];
-        Rect actions = new(panel.x, panel.y + 311f, panel.width, 117f);
+        Rect actions = new(panel.x, rules.yMax + TrainerUi.Gap, panel.width, ActionsHeight);
         TrainerUi.DrawCard(actions);
-        Rect inner = actions.ContractedBy(11f);
+        Rect inner = actions.ContractedBy(TrainerUi.Padding);
         TrainerUi.GroupHeading(new Rect(inner.x, inner.y, inner.width, 25f), "Current map");
         TrainerUi.TextAt(new Rect(inner.x, inner.y + 31f, inner.width, 24f),
             map is null ? "Open a colony map." : $"{enemies.Length} visible enemies · {capturable.Length} eligible for capture",
             TrainerUi.TextMuted);
-        float button = (inner.width - 8f) / 2f;
-        if (TrainerUi.Button(new Rect(inner.x, inner.yMax - 31f, button, 31f), "Kill all enemies", enemies.Length > 0) && map is not null)
+        float button = (inner.width - TrainerUi.Gap) / 2f;
+        float buttonY = inner.yMax - TrainerUi.ControlHeight;
+        if (TrainerUi.Button(new Rect(inner.x, buttonY, button, TrainerUi.ControlHeight), "Kill all enemies",
+                enemies.Length > 0, destructive: true) && map is not null)
             CombatActions.Confirm(map, enemies, capture: false);
-        if (TrainerUi.Button(new Rect(inner.x + button + 8f, inner.yMax - 31f, button, 31f), "Instant capture", capturable.Length > 0) && map is not null)
+        if (TrainerUi.Button(new Rect(inner.xMax - button, buttonY, button, TrainerUi.ControlHeight),
+                "Instant capture", capturable.Length > 0) && map is not null)
             CombatActions.Confirm(map, capturable, capture: true);
     }
 }

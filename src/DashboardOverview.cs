@@ -14,7 +14,7 @@ internal sealed partial class DashboardPanel
 
     private void DrawOverviewHeader(Rect bounds)
     {
-        float buttonWidth = bounds.width < 450f ? 77f : 96f;
+        float buttonWidth = bounds.width < 450f ? 94f : 108f;
         Rect editButton = new(bounds.xMax - buttonWidth, bounds.y + 3f, buttonWidth, 27f);
         if (TrainerUi.Button(editButton, editing ? "Done" : "Edit layout", primary: editing))
         {
@@ -57,17 +57,9 @@ internal sealed partial class DashboardPanel
         for (int i = 0; i < Pages.Length; i++)
         {
             DashboardPage candidate = Pages[i];
-            bool selected = candidate == page;
-            Rect rect = new(strip.x + i * tabWidth, strip.y, tabWidth - 2f, strip.height);
-            bool hovered = Mouse.IsOver(rect);
-            if (selected || hovered)
-                Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, rect.width, rect.height - 2f),
-                    selected ? TrainerUi.AccentSurface : TrainerUi.Surface);
-            if (selected)
-                Widgets.DrawBoxSolid(new Rect(rect.x, rect.yMax - 2f, rect.width, 2f), TrainerUi.Accent);
-            TrainerUi.TextAt(rect, candidate.ToString(), selected ? TrainerUi.Accent : TrainerUi.TextMuted,
-                font, TextAnchor.MiddleCenter);
-            if (Widgets.ButtonInvisible(rect)) OpenPage(candidate);
+            Rect rect = new(strip.x + i * tabWidth, strip.y, tabWidth - 4f, strip.height - 3f);
+            if (TrainerUi.NavigationItem(rect, candidate.ToString(), candidate == page, font, TextAnchor.MiddleCenter))
+                OpenPage(candidate);
         }
     }
 
@@ -101,27 +93,26 @@ internal sealed partial class DashboardPanel
         float cardWidth = (width - (columns - 1) * Gap) / columns;
         DashboardSnapshot? data = snapshot;
         DrawMetric(0, "Colonists", data?.Colonists.Length.ToString("N0"),
-            data is null ? null : $"{data.Injured:N0} injured", data?.Injured > 0 ? TrainerUi.TextWarning : TrainerUi.Accent,
+            data is null ? null : $"{data.Injured:N0} injured", data?.Injured > 0 ? TrainerUi.TextWarning : TrainerUi.TextMuted,
             DashboardPage.People, "roster");
         DrawMetric(1, "Food reserve", data is not null && float.IsFinite(data.FoodDays) ? $"{data.FoodDays:N1} days" : null,
-            "Estimated supply", data?.FoodDays < 2f ? TrainerUi.TextWarning : TrainerUi.Accent, DashboardPage.Stock, "food");
+            "Estimated supply", data?.FoodDays < 2f ? TrainerUi.TextWarning : TrainerUi.TextMuted, DashboardPage.Stock, "food");
         DrawMetric(2, "Net power", data is null ? null : FormatPower(data.PowerBalance),
-            "Connected grid", data?.PowerBalance < 0f ? TrainerUi.Danger : TrainerUi.Accent, DashboardPage.Stock, "power");
+            "Connected grid", data?.PowerBalance < 0f ? TrainerUi.Danger : TrainerUi.TextMuted, DashboardPage.Stock, "power");
         DrawMetric(3, "Hostiles", data?.Hostiles.Length.ToString("N0"), "Visible on this map",
-            data?.Hostiles.Length > 0 ? TrainerUi.Danger : TrainerUi.Accent, DashboardPage.Operations, "radar");
+            data?.Hostiles.Length > 0 ? TrainerUi.Danger : TrainerUi.TextMuted, DashboardPage.Operations, "radar");
 
         void DrawMetric(int index, string title, string? value, string? detail, Color color, DashboardPage target, string widget)
         {
             Rect box = new(index % columns * (cardWidth + Gap), index / columns * (MetricHeight + Gap),
                 cardWidth, MetricHeight);
             bool hover = Mouse.IsOver(box);
-            Widgets.DrawBoxSolidWithOutline(box, hover ? TrainerUi.Raised : TrainerUi.Surface,
-                hover ? color : TrainerUi.Border);
-            Widgets.DrawBoxSolid(new Rect(box.x + 1f, box.y + 1f, box.width - 2f, 2f), color);
+            TrainerUi.DrawCard(box, hovered: hover);
             float labelWidth = Math.Max(0f, box.width - 24f);
             TrainerUi.TextAt(new Rect(box.x + 12f, box.y + 8f, labelWidth - 12f, 21f),
                 title, TrainerUi.TextMuted, GameFont.Tiny);
-            TrainerUi.TextAt(new Rect(box.xMax - 22f, box.y + 8f, 12f, 21f), "›", color);
+            TrainerUi.TextAt(new Rect(box.xMax - 22f, box.y + 8f, 12f, 21f), "›",
+                hover ? TrainerUi.Accent : TrainerUi.TextMuted);
             TrainerUi.TextAt(new Rect(box.x + 12f, box.y + 27f, labelWidth, 30f),
                 value ?? "—", TrainerUi.Ink, GameFont.Medium);
             TrainerUi.TextAt(new Rect(box.x + 12f, box.y + 57f, labelWidth, 19f),

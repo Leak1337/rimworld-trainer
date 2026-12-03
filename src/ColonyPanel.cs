@@ -13,6 +13,11 @@ internal sealed class ColonyPanel
     public const string ChargeHelp = "Fills player-owned batteries on the current map, including disconnected batteries.";
     public const string CleanHelp = "Removes filth inside the Home area on this map. Items and filth outside the area stay in place.";
 
+    private const float OverviewHeight = 66f;
+    private const float ToolHeight = 108f;
+    private static int Columns(float width) => TrainerUi.GridColumns(width, 256f);
+    public static float Height(float width) => OverviewHeight + TrainerUi.Gap + TrainerUi.GridHeight(3, Columns(width), ToolHeight);
+
     public void Draw(Rect panel, ActionControls controls)
     {
         Map? map = TrainerUi.CurrentMap;
@@ -23,7 +28,7 @@ internal sealed class ColonyPanel
             return;
         }
 
-        Rect overview = new(panel.x, panel.y, panel.width, 66f);
+        Rect overview = new(panel.x, panel.y, panel.width, OverviewHeight);
         TrainerUi.DrawCard(overview);
         int colonists = map.mapPawns.FreeColonistsSpawned.Count();
         int selected = Find.Selector.NumSelected;
@@ -62,14 +67,8 @@ internal sealed class ColonyPanel
             TrainerUi.TextAt(new Rect(x, overview.y + 25f, width, 31f), count.ToString("N0"), TrainerUi.Ink, GameFont.Medium);
         }
 
-        Rect ToolCard(int index)
-        {
-            const float gap = 11f;
-            float top = overview.yMax + gap;
-            if (panel.width < 535f) return new Rect(panel.x, top + index * 108f, panel.width, 97f);
-            float width = (panel.width - gap * 2f) / 3f;
-            return new Rect(panel.x + index * (width + gap), top, width, 116f);
-        }
+        Rect ToolCard(int index) => TrainerUi.GridCell(
+            new Rect(panel.x, overview.yMax + TrainerUi.Gap, panel.width, 0f), index, Columns(panel.width), ToolHeight);
     }
 
     internal static Building[] RepairTargets(Map map) => Find.Selector.SelectedObjectsListForReading
@@ -98,15 +97,13 @@ internal sealed class ColonyPanel
         string status, bool available)
     {
         TrainerUi.DrawCard(card);
-        Rect area = card.ContractedBy(11f);
-        bool wide = card.width >= 435f;
+        Rect area = card.ContractedBy(TrainerUi.Padding);
         TrainerUi.TextAt(new Rect(area.x, area.y, area.width, 24f), title, TrainerUi.Ink);
-        Rect answer = new(area.x, area.y + 25f, Math.Max(0f, area.width - (wide ? 185f : 0f)), 24f);
-        TrainerUi.TextAt(answer, status, available ? TrainerUi.Accent : TrainerUi.TextMuted, GameFont.Tiny);
+        Rect answer = new(area.x, area.y + 25f, area.width, 22f);
+        TrainerUi.TextAt(answer, status, TrainerUi.TextMuted, GameFont.Tiny);
         TrainerUi.RegisterTooltip(answer, status);
-        float buttonWidth = wide ? 164f : area.width;
-        return controls.Button(id, new Rect(wide ? area.xMax - buttonWidth : area.x, area.yMax - 30f, buttonWidth, 30f),
-            name, help, available, primary: true);
+        return controls.Button(id, new Rect(area.x, area.yMax - TrainerUi.ControlHeight, area.width, TrainerUi.ControlHeight),
+            name, help, available);
     }
 
     private static bool OwnedBuilding(Building building, Map map) =>

@@ -225,13 +225,8 @@ internal sealed partial class DashboardPanel
         }
     }
 
-    private static void DrawTableRow(Rect row, int index, bool interactive = false)
-    {
-        if (interactive && Mouse.IsOver(row))
-            Widgets.DrawBoxSolid(row, TrainerUi.AccentSurface);
-        else if (index % 2 == 0)
-            Widgets.DrawBoxSolid(row, TrainerUi.Raised);
-    }
+    private static void DrawTableRow(Rect row, int index, bool interactive = false) =>
+        TrainerUi.DrawRow(row, index, interactive: interactive);
 
     private static void DrawStockColumns(Rect row, string name, string amount, string daily, string minimum,
         string? forecast, Color color, GameFont font)
@@ -316,6 +311,7 @@ internal sealed class DashboardNumberDialog : Window
     private string input;
 
     public DashboardNumberDialog(string label, int value, int min, int max, Action<int> save)
+        : base(TrainerUi.WindowDrawing)
     {
         this.label = label;
         this.min = min;
@@ -331,10 +327,10 @@ internal sealed class DashboardNumberDialog : Window
 
     public override void DoWindowContents(Rect bounds)
     {
-        TrainerUi.Label(new Rect(0f, 0f, bounds.width - 25f, 29f), label, Color.white);
-        input = Widgets.TextField(new Rect(0f, 39f, bounds.width - 92f, 30f), input, 10);
+        TrainerUi.TextAt(new Rect(0f, 0f, bounds.width - 25f, 29f), label, TrainerUi.Ink);
+        input = TrainerUi.TextField(new Rect(0f, 39f, bounds.width - 92f, TrainerUi.ControlHeight), input, 10);
         bool valid = int.TryParse(input, out int value) && value >= min && value <= max;
-        if (!TrainerUi.Button(new Rect(bounds.width - 82f, 39f, 82f, 30f), "Save", valid, true)) return;
+        if (!TrainerUi.Button(new Rect(bounds.width - 82f, 39f, 82f, TrainerUi.ControlHeight), "Save", valid, true)) return;
         save(value);
         Close();
     }
