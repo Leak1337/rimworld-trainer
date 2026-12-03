@@ -6,14 +6,14 @@ namespace RimWorldTrainer;
 
 internal sealed class TrainerWindow : Window
 {
-    private enum Section { Dashboard, BasicCheats, Colony, Items, Colonists, Research, Construction, Royalty, Ideology, Biotech, Anomaly, Odyssey, Favorites, Functions, Checkpoints }
+    private enum Section { Dashboard, BasicCheats, Combat, World, Colony, Items, Colonists, Research, Construction, Royalty, Ideology, Biotech, Anomaly, Odyssey, Favorites, Functions, Checkpoints }
 
     private sealed record ActionLink(string Id, Section Section, string Name, string Help, string Keywords)
     {
         public string SearchText { get; } = $"{Name} {Section} {Keywords}";
     }
 
-    private static readonly Section[] QuickSections = [Section.Dashboard, Section.BasicCheats, Section.Favorites, Section.Functions];
+    private static readonly Section[] QuickSections = [Section.Dashboard, Section.BasicCheats, Section.Combat, Section.World, Section.Favorites, Section.Functions];
     private static readonly Section[] ColonySections = [Section.Colony, Section.Items, Section.Colonists, Section.Research, Section.Construction, Section.Checkpoints];
     private static readonly Section[] DlcSections = [Section.Royalty, Section.Ideology, Section.Biotech, Section.Anomaly, Section.Odyssey];
     private const float NavHeadingHeight = 24f;
@@ -54,6 +54,7 @@ internal sealed class TrainerWindow : Window
     private readonly ExpansionPanel expansions = new();
     private readonly AnomalyPanel anomaly = new();
     private readonly OdysseyPanel odyssey = new();
+    private readonly WorldPanel world = new();
     private readonly Section[] expansionSections = DlcSections.Where(IsAvailable).ToArray();
     private readonly ActionControls controls = new();
     private readonly KeyBindingDef? hotkey;
@@ -68,14 +69,14 @@ internal sealed class TrainerWindow : Window
     private bool revealNavigation;
     private readonly bool pinned = TrainerMod.Instance?.Dashboard.Pinned == true;
 
-    public TrainerWindow(KeyBindingDef? hotkey, ItemsPanel? placementDraft = null)
+    public TrainerWindow(KeyBindingDef? hotkey, ItemsPanel? placementDraft = null, bool openWorld = false)
     {
         this.hotkey = hotkey;
         dashboard = new DashboardPanel(OpenColonist, () => Navigate(Section.Items, ActionIds.SpawnItems),
             DrawDashboardFavorites, () => Navigate(Section.BasicCheats));
         items = placementDraft ?? new ItemsPanel();
-        activeSection = placementDraft is null ? Section.Dashboard : Section.Items;
-        revealNavigation = placementDraft is not null;
+        activeSection = openWorld ? Section.World : placementDraft is null ? Section.Dashboard : Section.Items;
+        revealNavigation = openWorld || placementDraft is not null;
         UpdateFavorites();
         doCloseX = true;
         closeOnAccept = false;
@@ -145,6 +146,8 @@ internal sealed class TrainerWindow : Window
             Section.Colonists => 366f,
             Section.Ideology => 310f,
             Section.BasicCheats => BasicCheatPanel.Height(width),
+            Section.Combat => 435f,
+            Section.World => WorldPanel.Height(width),
             _ => 252f
         };
         if (panel.height >= MinimumHeight(panel.width))
@@ -211,6 +214,12 @@ internal sealed class TrainerWindow : Window
             case Section.BasicCheats:
                 BasicCheatPanel.Draw(panel);
                 break;
+            case Section.Combat:
+                CombatPanel.Draw(panel);
+                break;
+            case Section.World:
+                world.Draw(panel, BeginTeleport);
+                break;
             case Section.Colony:
                 colony.Draw(panel, controls);
                 break;
@@ -245,6 +254,30 @@ internal sealed class TrainerWindow : Window
                 odyssey.Draw(panel, controls);
                 break;
         }
+    }
+
+    private void BeginTeleport(Map map, Pawn pawn)
+    {
+        Game? game = Current.Game;
+        Close(doCloseSound: false);
+        Messages.Message($"Choose a clear cell for {pawn.LabelShortCap}. Esc cancels.", MessageTypeDefOf.NeutralEvent, false);
+        Find.Targeter.BeginTargeting(TargetingParameters.ForCell(), target =>
+        {
+            IntVec3 cell = target.Cell;
+            if (Current.Game != game || TrainerUi.CurrentMap != map || !ColonistActions.IsAvailable(pawn, map) ||
+                !target.IsValid || !cell.InBounds(map) || cell.Fogged(map) || !cell.Standable(map) || cell.GetFirstPawn(map) is not null)
+            {
+                WorldControl.Report("Choose a visible, unoccupied cell on the original map.", false);
+                return;
+            }
+            pawn.Position = cell;
+            pawn.Notify_Teleported(endCurrentJob: true);
+            WorldControl.Report($"Teleported {pawn.LabelShortCap}.");
+        }, actionWhenFinished: () =>
+        {
+            if (Current.Game == game && TrainerUi.CurrentMap == map && !Find.WindowStack.IsOpen<TrainerWindow>())
+                Find.WindowStack.Add(new TrainerWindow(hotkey, openWorld: true));
+        });
     }
 
     private void BeginItemPlacement(Map map, ThingDef item, ThingDef? material, int quantity)
@@ -356,6 +389,8 @@ internal sealed class TrainerWindow : Window
     {
         Section.Functions => "All functions",
         Section.BasicCheats => "Basic cheats",
+        Section.Combat => "Combat & defense",
+        Section.World => "World & events",
         _ => section.ToString()
     };
 

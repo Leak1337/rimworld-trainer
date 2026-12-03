@@ -14,6 +14,9 @@ public sealed class DashboardSession(Game game) : GameComponent
     private readonly Dictionary<int, Dictionary<string, string>> alerts = [];
     internal CheatProfile Profile;
     internal BasicCheats BasicRules;
+    internal CombatRules CombatRules;
+    internal bool BlockRaids;
+    internal int WorldSpeed = 1;
     internal int AutomaticRuns { get; private set; }
     internal int ActionCount { get; private set; }
     internal int LastRunTick { get; private set; } = -1;
@@ -69,6 +72,10 @@ public sealed class DashboardSession(Game game) : GameComponent
     {
         Scribe_Values.Look(ref Profile, "trainerProfile", CheatProfile.Off);
         Scribe_Values.Look(ref BasicRules, "trainerBasicRules", BasicCheats.None);
+        Scribe_Values.Look(ref CombatRules, "trainerCombatRules", CombatRules.None);
+        Scribe_Values.Look(ref BlockRaids, "trainerBlockRaids");
+        Scribe_Values.Look(ref WorldSpeed, "trainerWorldSpeed", 1);
+        WorldSpeed = Math.Clamp(WorldSpeed, 1, 5);
     }
 
     internal static void Record(string title, Func<bool>? undo = null)

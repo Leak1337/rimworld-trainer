@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <GameConditionDef>
+    <defName>RimWorldTrainer_Temperature</defName>
+    <label>trainer temperature offset</label>
+    <description>Changes outdoor temperature on this map by the configured offset.</description>
+    <conditionClass>RimWorldTrainer.TrainerTemperatureCondition</conditionClass>
+  </GameConditionDef>
+</Defs>

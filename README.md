@@ -42,6 +42,16 @@ Open **Trainer → Basic cheats** to toggle twelve rules individually. All rules
 
 ## Trainer tools
 
+### World & events
+
+Source version 1.0.7 adds **World & events**. Start hostile raids with selected threat points or block automatic hostile raid incidents. Choose map weather, apply a persistent outdoor temperature offset, and advance the world calendar to a local hour or season. You can also spawn trade caravans or orbital traders, extinguish fires, change faction relations, teleport a colonist, reveal the active map, or multiply the running simulation speed. Map actions use the current map. The raid block and speed multiplier are saved with the colony.
+
+### Combat & defense
+
+Source version 1.0.6 adds a **Combat & defense** panel with seven independent rules saved per colony. Instant Reload shortens the native reload action for supported equipment and still uses ammunition. Infinite Shield reduces shield depletion on compatible equipment. Perfect Aim directs projectiles toward the intended target and still respects targeting and line of sight.
+
+**Kill all enemies** and **Instant capture** show a confirmation for visible enemies on the current map. Capture uses eligible humanlike opponents and free prisoner beds. Selecting one capturable enemy scopes the capture action to that pawn.
+
 Trainer 1.0.5 uses the dashboard's visual style throughout the menu. Basic cheats are grouped by purpose, the item catalog has a dedicated placement panel, and the colonist editor shows field names, values, and locks in separate columns.
 
 The **Colony** panel shows the active map, the number of free colonists on it, and the current selection count. The sidebar groups shortcuts under **Quick access**, base-game actions under **Colony tools**, and active DLC panels under **Expansions**. Use **Find a function** to jump to a matching action, or press **Enter** in the search field to open the first available result.

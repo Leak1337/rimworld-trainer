@@ -3,7 +3,7 @@
   <name>RimWorld Trainer</name>
   <author>RimWorld Trainer contributors</author>
   <packageId>leak1337.rimworldtrainer</packageId>
-  <modVersion>1.0.5</modVersion>
+  <modVersion>1.0.7</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>

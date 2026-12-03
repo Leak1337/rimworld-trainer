@@ -11,6 +11,8 @@ public sealed class TrainerMod : Mod
         settings = GetSettings<TrainerSettings>();
         Instance = this;
         LongEventHandler.ExecuteWhenFinished(BasicCheatHooks.Install);
+        LongEventHandler.ExecuteWhenFinished(CombatHooks.Install);
+        LongEventHandler.ExecuteWhenFinished(WorldControl.Install);
         LongEventHandler.ExecuteWhenFinished(PawnProfileHooks.Install);
     }
 
