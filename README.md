@@ -126,4 +126,6 @@ Copy `artifacts/RimWorldTrainer` to the game's `Mods` directory. The build refer
 
 ## License and attribution
 
-RimWorld Trainer code authored by Leak1337 is licensed under the [Apache License 2.0](LICENSE). When redistributing the code or a derivative, include the license and retain the applicable attribution in [NOTICE](NOTICE), including the original repository URL, as required by section 4. Harmony and other third-party materials retain their own licenses. This license does not apply to RimWorld or its game assemblies.
+Original project: [Leak1337/rimworld-trainer](https://github.com/Leak1337/rimworld-trainer).
+
+The original trainer code is licensed under the [Apache License 2.0](LICENSE). When redistributing the code or a derivative, include the license and retain the applicable attribution in [NOTICE](NOTICE), which links to the original repository, as required by section 4. Harmony and other third-party materials retain their own licenses. This license does not apply to RimWorld or its game assemblies.
