@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Version>0.1.0-alpha.1</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ModOutput>$(MSBuildProjectDirectory)/../artifacts/RimWorldTrainer</ModOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityStubs" HintPath="$(RimWorldDir)/UnityStubs.dll" Private="false" />
+    <ModFile Include="../mod/**/*" />
+  </ItemGroup>
+
+  <Target Name="CheckRimWorldInstall" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(RimWorldDir)' == ''"
+           Text="Set RimWorldDir to the RimWorld 1.7 installation directory." />
+    <Error Condition="!Exists('$(RimWorldDir)/Assembly-CSharp.dll') Or !Exists('$(RimWorldDir)/UnityStubs.dll')"
+           Text="RimWorldDir must contain the RimWorld 1.7 Assembly-CSharp.dll and UnityStubs.dll." />
+  </Target>
+
+  <Target Name="StageMod" AfterTargets="Build">
+    <Copy SourceFiles="@(ModFile)"
+          DestinationFiles="@(ModFile->'$(ModOutput)/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutput)/Assemblies" />
+  </Target>
+</Project>

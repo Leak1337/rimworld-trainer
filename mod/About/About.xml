@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>RimWorld Trainer</name>
+  <author>RimWorld Trainer contributors</author>
+  <packageId>leak1337.rimworldtrainer</packageId>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Spawn items on the current map from a searchable catalog with material and quantity controls. Open Trainer from the bottom bar.</description>
+</ModMetaData>

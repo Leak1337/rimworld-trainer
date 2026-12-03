@@ -1,0 +1,16 @@
+# IDE and build output
+.vs/
+**/bin/
+**/obj/
+artifacts/
+*.user
+*.suo
+
+# Local settings and game files
+.env
+*.local.props
+*.local.json
+*.dll
+*.exe
+*.pdb
+*.zip
