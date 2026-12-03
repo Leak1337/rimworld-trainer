@@ -39,14 +39,14 @@ internal sealed class ExpansionPanel
         DrawGroup(panel, 44f, "Empire honor");
         bool canGrant = hasHonor && honor <= int.MaxValue - HonorGrant;
         string honorStatus = !hasHonor ? "Requires an active Empire faction and a colonist eligible for honor."
-            : !canGrant ? "Empire honor is at its maximum." : $"Empire honor: {honor}";
+            : !canGrant ? "Empire honor is at its maximum." : $"{honor} unspent Empire honor";
         DrawLine(panel, 73f, honorStatus);
         if (controls.Button(ActionIds.GrantHonor, ActionRect(panel, 104f), $"Grant {HonorGrant} honor", HonorHelp,
                 canGrant) && empire is not null && royalty is not null)
         {
             TrainerUi.ConfirmChange(
                 $"Grant {HonorGrant} Empire honor to {pawn.LabelShortCap}?\n\n" +
-                $"Honor: {honor} → {honor + HonorGrant}. This can make a title promotion available.",
+                $"Current unspent honor is {honor}. RimWorld may spend some of the grant on a title.",
                 () => GrantHonor(pawn, map, empire, honor));
         }
 
@@ -76,7 +76,7 @@ internal sealed class ExpansionPanel
 
         royalty.GainFavor(empire, HonorGrant);
         DashboardSession.Record($"Granted {HonorGrant} Empire honor to {pawn.LabelShortCap}.");
-        Messages.Message($"{pawn.LabelShortCap} now has {royalty.GetFavor(empire)} Empire honor.",
+        Messages.Message($"{pawn.LabelShortCap} now has {royalty.GetFavor(empire)} unspent Empire honor.",
             pawn, MessageTypeDefOf.PositiveEvent, false);
     }
 
