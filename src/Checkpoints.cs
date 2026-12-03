@@ -13,24 +13,29 @@ internal static class Checkpoints
 
     public static void Draw(Rect panel, ActionControls controls)
     {
-        Game? game = Current.Game;
-        string? blocked = BlockingReason(game);
-        if (blocked is null && LongEventHandler.AnyEventNowOrWaiting)
-        {
-            blocked = "Wait for RimWorld to finish its current operation.";
-        }
+        string? blocked = Availability();
 
-        Rect status = new(panel.x, panel.y, panel.width, 56f);
-        Widgets.Label(status,
-            blocked ?? "Save a separate copy of your colony. Open it later from RimWorld's Load game menu.");
-        Rect button = new(panel.x, panel.y + 66f, Math.Min(224f, panel.width), 34f);
-        bool clicked = controls.Button(ActionIds.SaveCheckpoint, button, ActionName, Help, blocked is null);
+        Rect card = new(panel.x, panel.y, panel.width, 139f);
+        TrainerUi.DrawCard(card);
+        Rect area = card.ContractedBy(14f);
+        TrainerUi.TextAt(new Rect(area.x, area.y, area.width, 30f), "Colony backup", TrainerUi.Ink, GameFont.Medium);
+        Rect status = new(area.x, area.y + 35f, area.width, 26f);
+        string message = blocked ?? "Restore this copy from RimWorld’s Load game menu.";
+        TrainerUi.TextAt(status, message, blocked is null ? TrainerUi.TextMuted : TrainerUi.TextWarning);
+        TrainerUi.RegisterTooltip(status, message);
+        float width = Math.Min(224f, area.width);
+        Rect button = new(area.xMax - width, area.yMax - 34f, width, 34f);
+        bool clicked = controls.Button(ActionIds.SaveCheckpoint, button, ActionName, Help, blocked is null, primary: true);
         if (blocked is not null) controls.Highlight(ActionIds.SaveCheckpoint, status);
-        if (!clicked || game is null)
-        {
-            return;
-        }
+        if (clicked) ConfirmSave();
+    }
 
+    internal static string? Availability() => BlockingReason(Current.Game) ?? (LongEventHandler.AnyEventNowOrWaiting
+        ? "Wait for RimWorld to finish its current operation." : null);
+
+    internal static void ConfirmSave()
+    {
+        if (Current.Game is not { } game || Availability() is not null) return;
         string name = NextName(DateTimeOffset.Now, NameIsTaken);
         TrainerUi.ConfirmChange($"Create this checkpoint?\n\n{name}", () => QueueSave(game, name));
     }
@@ -70,6 +75,7 @@ internal static class Checkpoints
         var savedFile = new FileInfo(GenFilePaths.FilePathForSavedGame(name));
         if (savedFile is { Exists: true, Length: > 0 })
         {
+            DashboardSession.Record($"Saved as {name}.");
             Messages.Message($"Saved as {name}.", MessageTypeDefOf.PositiveEvent, false);
         }
         else

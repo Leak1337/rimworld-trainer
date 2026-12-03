@@ -6,6 +6,7 @@ namespace RimWorldTrainer;
 
 internal sealed class ColonistPanel
 {
+    public const string EditorHelp = "Edit one or more colonists and save individual profiles in this colony.";
     public const string HealHelp = "Heals temporary injuries on this colonist. Scars, missing body parts, and illnesses remain.";
     public const string NeedsHelp = "Tops up food, rest, recreation, and comfort for this colonist.";
     public const string SkillHelp =
@@ -25,9 +26,8 @@ internal sealed class ColonistPanel
         Map? map = TrainerUi.CurrentMap;
         if (map is null)
         {
-            Rect reason = new(0f, panel.y, panel.width, 28f);
+            Rect reason = TrainerUi.StatusCard(panel, "Open a colony map to use these actions.");
             controls.HighlightPrerequisite(reason);
-            Widgets.Label(reason, "Open a colony map to use these actions.");
             return;
         }
 
@@ -42,16 +42,23 @@ internal sealed class ColonistPanel
             SetPawn(null);
         }
 
-        Rect picker = new(0f, panel.y, panel.width, 32f);
+        float editorWidth = Math.Min(165f, panel.width * 0.50f);
+        Rect picker = new(0f, panel.y, panel.width - editorWidth - 8f, 32f);
         if (selectedPawn is null) controls.HighlightPrerequisite(picker);
         TrainerUi.DrawColonistPicker(picker, map, selectedPawn, pawn =>
         {
             SetPawn(pawn);
             controls.RequestReveal();
         });
+        Rect editor = new(panel.width - editorWidth, panel.y, editorWidth, 32f);
+        if (controls.Button(ActionIds.PawnEditor, editor, "Open colonist editor", EditorHelp, primary: true))
+        {
+            Find.WindowStack.WindowOfType<TrainerWindow>()?.Close();
+            Find.WindowStack.Add(new PawnEditorWindow(map, selectedPawn ?? TrainerUi.SelectedColonist(map)));
+        }
         if (selectedPawn is not { } target)
         {
-            Widgets.Label(new Rect(0f, panel.y + 44f, panel.width, 28f), "Choose a colonist on this map.");
+            TrainerUi.StatusCard(new Rect(panel.x, panel.y + 44f, panel.width, 48f), "Choose a colonist on this map.");
             return;
         }
 
@@ -68,23 +75,28 @@ internal sealed class ColonistPanel
 
     private static void DrawHealthAndNeeds(Rect panel, Map map, Pawn pawn, ActionControls controls)
     {
-        TrainerUi.GroupHeading(new Rect(0f, panel.y + 44f, panel.width, 23f), "Health and needs");
-        float y = panel.y + 78f;
-        float width = (panel.width - 12f) / 2f;
+        Rect card = new(panel.x, panel.y + 41f, panel.width, 105f);
+        TrainerUi.DrawCard(card);
+        Rect area = card.ContractedBy(10f);
+        TrainerUi.GroupHeading(new Rect(area.x, area.y, area.width, 20f), "Health and needs");
+        float y = area.y + 28f;
+        float width = (area.width - 10f) / 2f;
         int injuries = ColonistActions.HealableInjuryCount(pawn);
         int needs = ColonistActions.RefillableNeedCount(pawn);
-        if (controls.Button(ActionIds.Heal, new Rect(0f, y, width, 32f), $"Heal injuries ({injuries})", HealHelp, injuries > 0))
+        if (controls.Button(ActionIds.Heal, new Rect(area.x, y, width, 30f), $"Heal injuries ({injuries})", HealHelp, injuries > 0))
         {
             ColonistActions.HealInjuries(pawn, map);
         }
 
-        if (controls.Button(ActionIds.RefillNeeds, new Rect(width + 12f, y, width, 32f), $"Refill needs ({needs})", NeedsHelp, needs > 0))
+        if (controls.Button(ActionIds.RefillNeeds, new Rect(area.x + width + 10f, y, width, 30f), $"Refill needs ({needs})", NeedsHelp, needs > 0))
         {
             ColonistActions.RefillNeeds(pawn, map);
         }
 
-        if (injuries == 0) Widgets.LabelEllipses(new Rect(0f, y + 38f, width, 26f), "No temporary injuries.");
-        if (needs == 0) Widgets.LabelEllipses(new Rect(width + 12f, y + 38f, width, 26f), "No needs to refill.");
+        if (injuries == 0)
+            TrainerUi.TextAt(new Rect(area.x, y + 35f, width, 21f), "No temporary injuries.", TrainerUi.TextMuted, GameFont.Tiny);
+        if (needs == 0)
+            TrainerUi.TextAt(new Rect(area.x + width + 10f, y + 35f, width, 21f), "No needs to refill.", TrainerUi.TextMuted, GameFont.Tiny);
     }
 
     private void DrawSkills(Rect panel, Map map, Pawn pawn, ActionControls controls)

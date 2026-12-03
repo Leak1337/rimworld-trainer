@@ -36,6 +36,15 @@ internal static class Construction
             return;
         }
 
+        int finished = CompletePlans(plans, map, builder);
+        string summary = $"Finished {finished} of {plans.Count} selected construction plans.";
+        if (finished > 0) DashboardSession.Record(summary);
+        Messages.Message(summary,
+            finished == plans.Count ? MessageTypeDefOf.PositiveEvent : MessageTypeDefOf.RejectInput, false);
+    }
+
+    internal static int CompletePlans(IReadOnlyList<Thing> plans, Map map, Pawn builder)
+    {
         int finished = 0;
         foreach (Thing plan in plans)
         {
@@ -72,8 +81,7 @@ internal static class Construction
             }
         }
 
-        Messages.Message($"Finished {finished} of {plans.Count} selected construction plans.",
-            finished == plans.Count ? MessageTypeDefOf.PositiveEvent : MessageTypeDefOf.RejectInput, false);
+        return finished;
     }
 
     private static bool IsBuilder(Pawn pawn, Map map) => ColonistActions.IsAvailable(pawn, map) && !pawn.Downed &&

@@ -18,38 +18,42 @@ internal sealed class ColonyProjectsPanel
         ResearchManager? manager = Current.Game is null ? null : Find.ResearchManager;
         ResearchProjectDef? project = manager?.GetProject();
         bool ready = project is { CanStartNow: true };
-        string status = project is null ? "Choose a regular project in RimWorld's Research tab."
-            : $"{project.LabelCap}  ·  {project.ProgressPercent:P0} complete";
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y, panel.width, 28f), status);
-        if (project is not null && !ready)
+        Rect card = new(panel.x, panel.y, panel.width, 153f);
+        TrainerUi.DrawCard(card);
+        Rect area = card.ContractedBy(14f);
+        TrainerUi.TextAt(new Rect(area.x, area.y, area.width, 30f),
+            project?.LabelCap.ToString() ?? "No project selected", TrainerUi.Ink, GameFont.Medium);
+        string status = project is null ? "Select a project in RimWorld’s Research tab." : project.IsFinished
+            ? "Research complete." : !ready ? "Research prerequisites are unmet."
+            : $"{project.ProgressPercent:P0} complete";
+        Rect summary = new(area.x, area.y + 33f, area.width, 24f);
+        TrainerUi.TextAt(summary, status, ready ? TrainerUi.TextMuted : TrainerUi.TextWarning);
+        if (!ready) controls.Highlight(ActionIds.FinishResearch, summary);
+        if (project is not null)
+            TrainerUi.Meter(new Rect(area.x, area.y + 60f, area.width, 6f), project.ProgressPercent, TrainerUi.Accent);
+        float buttonWidth = Math.Min(224f, area.width);
+        if (controls.Button(ActionIds.FinishResearch, new Rect(area.xMax - buttonWidth, area.yMax - 34f, buttonWidth, 34f),
+                "Finish current project", ResearchHelp, ready, primary: true) && manager is not null && project is not null)
         {
-            Widgets.Label(new Rect(panel.x, panel.y + 33f, panel.width, 50f),
-                "The project is finished or its research requirements are not met.");
-        }
-
-        if (controls.Button(ActionIds.FinishResearch, new Rect(panel.x, panel.y + 91f, 224f, 34f),
-                "Finish current project", ResearchHelp, ready) && manager is not null && project is not null)
-        {
-            TrainerUi.ConfirmChange(
-                $"Finish {project.LabelCap}?\n\nResearch progress: {project.ProgressPercent:P0} → 100%.",
-                () => FinishResearch(manager, project));
+            ConfirmResearch(manager, project);
         }
     }
+
+    internal static void ConfirmResearch(ResearchManager manager, ResearchProjectDef project) =>
+        TrainerUi.ConfirmChange($"Finish {project.LabelCap}?\n\nResearch progress: {project.ProgressPercent:P0} → 100%.",
+            () => FinishResearch(manager, project));
 
     public void DrawConstruction(Rect panel, ActionControls controls)
     {
         Map? map = TrainerUi.CurrentMap;
         if (map is null)
         {
-            Rect reason = new(panel.x, panel.y, panel.width, 28f);
+            Rect reason = TrainerUi.StatusCard(panel, "Open a colony map to finish construction.");
             controls.HighlightPrerequisite(reason);
-            Widgets.Label(reason, "Open a colony map to finish construction.");
             return;
         }
 
-        Thing[] plans = Find.Selector.SelectedObjectsListForReading.OfType<Thing>()
-            .Where(thing => Construction.IsOwnedPlan(thing, map))
-            .ToArray();
+        Thing[] plans = SelectedPlans(map);
         Pawn? builder = Construction.FindBuilder(map);
         var planStates = plans.Select(plan => (Plan: plan,
             Blocked: builder is null ? "Requires an eligible builder" : Construction.BlockedReason(plan, map, builder)))
@@ -59,21 +63,27 @@ internal sealed class ColonyProjectsPanel
             : builder is null ? "A standing colonist who can construct is required."
             : ready.Length == 0 ? "No selected plans are ready. See the reasons below."
             : $"{ready.Length} of {plans.Length} ready  ·  Builder: {builder.LabelShortCap}";
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y, panel.width, 29f), status);
-        if (controls.Button(ActionIds.FinishConstruction, new Rect(panel.x, panel.y + 38f, 224f, 34f),
-                "Finish selected plans", ConstructionHelp, ready.Length > 0) && builder is not null)
+        Rect card = new(panel.x, panel.y, panel.width, 94f);
+        TrainerUi.DrawCard(card);
+        Rect area = card.ContractedBy(12f);
+        Rect summary = new(area.x, area.y, area.width, 28f);
+        TrainerUi.TextAt(summary, status, ready.Length == 0 ? TrainerUi.TextWarning : TrainerUi.Ink);
+        TrainerUi.RegisterTooltip(summary, status);
+        if (ready.Length == 0) controls.Highlight(ActionIds.FinishConstruction, summary);
+        float buttonWidth = Math.Min(224f, area.width);
+        if (controls.Button(ActionIds.FinishConstruction, new Rect(area.xMax - buttonWidth, area.yMax - 33f, buttonWidth, 33f),
+                "Finish selected plans", ConstructionHelp, ready.Length > 0, primary: true) && builder is not null)
         {
-            TrainerUi.ConfirmChange(
-                $"Finish {ready.Length} of {plans.Length} selected plans with {builder.LabelShortCap}?\n\n" +
-                "Eligible plans use up existing deliveries and skip the remaining work and materials.",
-                () => Construction.Finish(ready, map, builder));
+            ConfirmConstruction(map, builder, ready, plans.Length);
         }
 
         if (plans.Length == 0) return;
 
-        const float rowHeight = 27f;
-        Rect list = new(panel.x, panel.y + 85f, panel.width, Math.Max(0f, panel.height - 85f));
-        float width = list.width - 18f;
+        const float rowHeight = 30f;
+        Rect list = new(panel.x, panel.y + 132f, panel.width, Math.Max(0f, panel.height - 132f));
+        float width = list.width - (rowHeight * plans.Length > list.height ? 18f : 0f);
+        DrawColumns(new Rect(list.x, list.y - 27f, width, 24f), "Plan", "Status", heading: true);
+        TrainerUi.Rule(list.x, list.y - 2f, width);
         Widgets.BeginScrollView(list, ref constructionScroll, new Rect(0f, 0f, width, plans.Length * rowHeight));
         int first = Math.Max(0, (int)(constructionScroll.y / rowHeight));
         int end = Math.Min(plans.Length, first + (int)Math.Ceiling(list.height / rowHeight) + 1);
@@ -81,15 +91,33 @@ internal sealed class ColonyProjectsPanel
         {
             var (plan, blocked) = planStates[i];
             var row = new Rect(0f, i * rowHeight, width, rowHeight);
-            float statusX = width * 0.45f;
-            Widgets.LabelEllipses(new Rect(row.x, row.y, statusX - 8f, row.height), plan.LabelCap);
-            Widgets.LabelEllipses(new Rect(statusX, row.y, row.width - statusX, row.height), blocked ?? "Ready");
+            TrainerUi.DrawRow(row, i);
+            DrawColumns(row, plan.LabelCap, blocked ?? "Ready", ready: blocked is null);
         }
 
         Widgets.EndScrollView();
+
+        static void DrawColumns(Rect row, string label, string status, bool heading = false, bool ready = false)
+        {
+            float divider = row.width * 0.48f;
+            GameFont font = heading ? GameFont.Tiny : GameFont.Small;
+            TrainerUi.TextAt(new Rect(row.x + 9f, row.y, divider - 16f, row.height), label,
+                heading ? TrainerUi.TextMuted : TrainerUi.Ink, font);
+            TrainerUi.TextAt(new Rect(row.x + divider, row.y, row.width - divider - 9f, row.height), status,
+                ready ? TrainerUi.Accent : TrainerUi.TextMuted, font);
+        }
     }
 
-    private static void FinishResearch(ResearchManager manager, ResearchProjectDef project)
+    internal static Thing[] SelectedPlans(Map map) => Find.Selector.SelectedObjectsListForReading.OfType<Thing>()
+        .Where(thing => Construction.IsOwnedPlan(thing, map)).ToArray();
+
+    internal static void ConfirmConstruction(Map map, Pawn builder, Thing[] ready, int selectedCount) =>
+        TrainerUi.ConfirmChange(
+            $"Finish {ready.Length} of {selectedCount} selected plans with {builder.LabelShortCap}?\n\n" +
+            "Eligible plans use up existing deliveries and skip the remaining work and materials.",
+            () => Construction.Finish(ready, map, builder));
+
+    internal static void FinishResearch(ResearchManager manager, ResearchProjectDef project)
     {
         if (Current.Game is null || Find.ResearchManager != manager || manager.GetProject() != project ||
             !project.CanStartNow)
@@ -102,7 +130,9 @@ internal sealed class ColonyProjectsPanel
         if (project.IsFinished)
         {
             if (manager.IsCurrentProject(project)) manager.StopProject(project);
-            Messages.Message($"Finished {project.LabelCap}.", MessageTypeDefOf.PositiveEvent, false);
+            string result = $"Finished {project.LabelCap}.";
+            DashboardSession.Record(result);
+            Messages.Message(result, MessageTypeDefOf.PositiveEvent, false);
         }
     }
 }

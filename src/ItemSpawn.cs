@@ -90,6 +90,7 @@ internal static class ItemSpawn
         string result = placed == quantity
             ? $"Placed {placed} × {itemName}."
             : $"Placed {placed} of {quantity} × {itemName}. Try another cell or a smaller amount.";
+        if (placed > 0) DashboardSession.Record(result);
         Messages.Message(result,
             placed == quantity ? MessageTypeDefOf.PositiveEvent : MessageTypeDefOf.RejectInput, false);
         return result;

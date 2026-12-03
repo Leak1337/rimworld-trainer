@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>1.0.0</Version>
+    <Version>1.0.5</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <ModOutput>$(MSBuildProjectDirectory)/../artifacts/RimWorldTrainer</ModOutput>
   </PropertyGroup>
 
@@ -12,6 +13,7 @@
     <Reference Include="Assembly-CSharp" HintPath="$(RimWorldDir)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="UnityStubs" HintPath="$(RimWorldDir)/UnityStubs.dll" Private="false" />
     <ModFile Include="../mod/**/*" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" GeneratePathProperty="true" />
   </ItemGroup>
 
   <Target Name="CheckRimWorldInstall" BeforeTargets="ResolveAssemblyReferences">
@@ -25,5 +27,7 @@
     <Copy SourceFiles="@(ModFile)"
           DestinationFiles="@(ModFile->'$(ModOutput)/%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModOutput)/Assemblies" />
+    <Copy SourceFiles="$(TargetDir)0Harmony.dll" DestinationFolder="$(ModOutput)/Assemblies" />
+    <Copy SourceFiles="$(PkgLib_Harmony)/LICENSE" DestinationFiles="$(ModOutput)/About/Harmony-LICENSE.txt" />
   </Target>
 </Project>

@@ -14,12 +14,14 @@ internal sealed class AnomalyPanel
     public void Draw(Rect panel, ActionControls controls)
     {
         ResearchManager manager = Find.ResearchManager;
-        DrawProject(panel, controls, manager, KnowledgeCategoryDefOf.Basic, ActionIds.BasicResearch, BasicAction, 0f);
-        DrawProject(panel, controls, manager, KnowledgeCategoryDefOf.Advanced, ActionIds.AdvancedResearch, AdvancedAction, 115f);
+        DrawProject(new Rect(panel.x, panel.y, panel.width, 113f), controls,
+            manager, KnowledgeCategoryDefOf.Basic, ActionIds.BasicResearch, BasicAction);
+        DrawProject(new Rect(panel.x, panel.y + 125f, panel.width, 113f), controls,
+            manager, KnowledgeCategoryDefOf.Advanced, ActionIds.AdvancedResearch, AdvancedAction);
     }
 
     private static void DrawProject(Rect panel, ActionControls controls, ResearchManager manager, KnowledgeCategoryDef category,
-        string actionId, string action, float offset)
+        string actionId, string action)
     {
         ResearchProjectDef? project = manager.GetProject(category);
         float progress = project is null ? 0f : manager.GetKnowledge(project);
@@ -29,9 +31,14 @@ internal sealed class AnomalyPanel
             : project.IsFinished ? $"{project.LabelCap} is already complete."
             : !ready ? $"{project.LabelCap}  ·  Research requirements unmet"
             : $"{project.LabelCap}  ·  Knowledge: {progress:0.##}/{project.Cost:0.##}";
-        TrainerUi.GroupHeading(new Rect(panel.x, panel.y + offset, panel.width, 23f), category.LabelCap);
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y + offset + 29f, panel.width, 28f), status);
-        if (controls.Button(actionId, new Rect(panel.x, panel.y + offset + 61f, 224f, 34f), action, ResearchHelp, ready)
+        TrainerUi.DrawCard(panel);
+        Rect area = panel.ContractedBy(12f);
+        TrainerUi.GroupHeading(new Rect(area.x, area.y, area.width, 22f), category.LabelCap);
+        Rect label = new(area.x, area.y + 28f, area.width, 24f);
+        TrainerUi.TextAt(label, status, TrainerUi.TextMuted);
+        TrainerUi.RegisterTooltip(label, status);
+        float width = Math.Min(224f, area.width);
+        if (controls.Button(actionId, new Rect(area.xMax - width, area.yMax - 29f, width, 29f), action, ResearchHelp, ready)
             && project is not null)
         {
             TrainerUi.ConfirmChange(
@@ -40,7 +47,7 @@ internal sealed class AnomalyPanel
         }
     }
 
-    private static void CompleteProject(ResearchManager manager, KnowledgeCategoryDef category, ResearchProjectDef project)
+    internal static void CompleteProject(ResearchManager manager, KnowledgeCategoryDef category, ResearchProjectDef project)
     {
         if (Current.Game is null || Find.ResearchManager != manager || manager.GetProject(category) != project
             || project.knowledgeCategory != category || !project.CanStartNow)
@@ -54,6 +61,7 @@ internal sealed class AnomalyPanel
         if (project.IsFinished)
         {
             if (manager.IsCurrentProject(project)) manager.StopProject(project);
+            DashboardSession.Record($"Finished {project.LabelCap}.");
             Messages.Message($"Finished {project.LabelCap}.", MessageTypeDefOf.PositiveEvent, false);
         }
     }

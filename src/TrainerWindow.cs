@@ -6,14 +6,14 @@ namespace RimWorldTrainer;
 
 internal sealed class TrainerWindow : Window
 {
-    private enum Section { Colony, Items, Colonists, Research, Construction, Royalty, Ideology, Biotech, Anomaly, Odyssey, Favorites, Functions, Checkpoints }
+    private enum Section { Dashboard, BasicCheats, Colony, Items, Colonists, Research, Construction, Royalty, Ideology, Biotech, Anomaly, Odyssey, Favorites, Functions, Checkpoints }
 
     private sealed record ActionLink(string Id, Section Section, string Name, string Help, string Keywords)
     {
         public string SearchText { get; } = $"{Name} {Section} {Keywords}";
     }
 
-    private static readonly Section[] QuickSections = [Section.Favorites, Section.Functions];
+    private static readonly Section[] QuickSections = [Section.Dashboard, Section.BasicCheats, Section.Favorites, Section.Functions];
     private static readonly Section[] ColonySections = [Section.Colony, Section.Items, Section.Colonists, Section.Research, Section.Construction, Section.Checkpoints];
     private static readonly Section[] DlcSections = [Section.Royalty, Section.Ideology, Section.Biotech, Section.Anomaly, Section.Odyssey];
     private const float NavHeadingHeight = 24f;
@@ -25,6 +25,7 @@ internal sealed class TrainerWindow : Window
         new(ActionIds.RechargeBatteries, Section.Colony, ColonyPanel.ChargeAction, ColonyPanel.ChargeHelp, "power electricity energy refill battery"),
         new(ActionIds.CleanHome, Section.Colony, ColonyPanel.CleanAction, ColonyPanel.CleanHelp, "filth dirt cleaning blood home zone"),
         new(ActionIds.SpawnItems, Section.Items, "Spawn items", ItemsPanel.SpawnHelp, "give equipment resources material quantity"),
+        new(ActionIds.PawnEditor, Section.Colonists, "Open colonist editor", ColonistPanel.EditorHelp, "profile character batch edit template gene skills health combat inventory"),
         new(ActionIds.Heal, Section.Colonists, "Heal injuries", ColonistPanel.HealHelp, "health wounds treatment"),
         new(ActionIds.RefillNeeds, Section.Colonists, "Refill needs", ColonistPanel.NeedsHelp, "hunger food rest recreation comfort"),
         new(ActionIds.SetSkill, Section.Colonists, "Set skill level", ColonistPanel.SkillHelp, "xp experience aptitude"),
@@ -46,6 +47,7 @@ internal sealed class TrainerWindow : Window
     ];
 
     private readonly ColonyPanel colony = new();
+    private readonly DashboardPanel dashboard;
     private readonly ItemsPanel items;
     private readonly ColonistPanel colonists = new();
     private readonly ColonyProjectsPanel projects = new();
@@ -64,34 +66,56 @@ internal sealed class TrainerWindow : Window
     private Vector2 actionScroll;
     private Vector2 panelScroll;
     private bool revealNavigation;
+    private readonly bool pinned = TrainerMod.Instance?.Dashboard.Pinned == true;
 
     public TrainerWindow(KeyBindingDef? hotkey, ItemsPanel? placementDraft = null)
     {
         this.hotkey = hotkey;
+        dashboard = new DashboardPanel(OpenColonist, () => Navigate(Section.Items, ActionIds.SpawnItems),
+            DrawDashboardFavorites, () => Navigate(Section.BasicCheats));
         items = placementDraft ?? new ItemsPanel();
-        activeSection = placementDraft is null ? Section.Colony : Section.Items;
+        activeSection = placementDraft is null ? Section.Dashboard : Section.Items;
         revealNavigation = placementDraft is not null;
         UpdateFavorites();
         doCloseX = true;
         closeOnAccept = false;
-        absorbInputAroundWindow = true;
-        forcePause = true;
+        if (pinned) layer = WindowLayer.Dialog;
+        draggable = pinned;
+        UpdateInteraction();
     }
 
-    public override Vector2 InitialSize => new(Math.Min(960f, UI.screenWidth), Math.Min(660f, UI.screenHeight));
+    private void UpdateInteraction()
+    {
+        absorbInputAroundWindow = !pinned || activeSection != Section.Dashboard;
+        preventCameraMotion = absorbInputAroundWindow;
+        forcePause = activeSection != Section.Dashboard;
+    }
+
+    public override Vector2 InitialSize => new(Math.Min(pinned ? 960f : 1110f, UI.screenWidth),
+        Math.Min(pinned ? 660f : 760f, UI.screenHeight));
+
+    public override void PostClose()
+    {
+        dashboard.Dispose();
+        base.PostClose();
+    }
 
     public override void DoWindowContents(Rect bounds)
     {
         const float bodyTop = 76f;
-        const float gutter = 12f;
         Widgets.DrawBoxSolid(bounds, TrainerUi.Canvas);
         DrawHeader(new Rect(0f, 0f, bounds.width, 64f));
         float navigationWidth = Math.Min(218f, bounds.width * 0.25f);
         DrawNavigation(new Rect(0f, bodyTop, navigationWidth, bounds.height - bodyTop));
-        float contentX = navigationWidth + gutter;
+        float contentX = navigationWidth + 18f;
         Rect frame = new(contentX, bodyTop, bounds.width - contentX, bounds.height - bodyTop);
-        Widgets.DrawBoxSolidWithOutline(frame, TrainerUi.Surface, TrainerUi.Border);
-        Rect content = frame.ContractedBy(16f);
+        if (activeSection == Section.Dashboard && string.IsNullOrWhiteSpace(actionQuery))
+        {
+            dashboard.Draw(new Rect(frame.x, frame.y, frame.width - 4f, frame.height));
+            return;
+        }
+
+        Rect content = new(frame.x, frame.y, frame.width - 4f, frame.height);
         if (!string.IsNullOrWhiteSpace(actionQuery))
         {
             DrawActionList(content, "Search results", actionMatches, "No matching functions.");
@@ -106,24 +130,24 @@ internal sealed class TrainerWindow : Window
 
         if (activeSection == Section.Functions)
         {
-            DrawActionList(content, "All functions", Actions, "No functions available.");
+            DrawActionList(content, "All functions", Actions.Where(action => IsAvailable(action.Section)).ToArray(), "No functions available.");
             return;
         }
 
-        DrawHeading(new Rect(content.x, content.y, content.width, 34f), activeSection.ToString());
-        Rect panel = new(content.x, content.y + 43f, content.width, Math.Max(0f, content.height - 43f));
+        DrawSectionHeading(content, SectionTitle(activeSection), SectionContext());
+        Rect panel = new(content.x, content.y + 56f, content.width, Math.Max(0f, content.height - 56f));
         if (panel.height <= 0f) return;
-
-        float minimumHeight = activeSection switch
+        float MinimumHeight(float width) => activeSection switch
         {
-            Section.Items => 365f,
-            Section.Colony => 394f,
+            Section.Items => 375f,
+            Section.Colony => width >= 535f ? 350f : 417f,
             Section.Biotech => 424f,
             Section.Colonists => 366f,
             Section.Ideology => 310f,
+            Section.BasicCheats => BasicCheatPanel.Height(width),
             _ => 252f
         };
-        if (panel.height >= minimumHeight)
+        if (panel.height >= MinimumHeight(panel.width))
         {
             GUI.BeginGroup(panel);
             DrawSection(new Rect(0f, 0f, panel.width, panel.height));
@@ -132,7 +156,9 @@ internal sealed class TrainerWindow : Window
             return;
         }
 
-        Rect scrollContent = new(0f, 0f, panel.width - 18f, minimumHeight);
+        float scrollWidth = Math.Max(0f, panel.width - 18f);
+        float minimumHeight = MinimumHeight(scrollWidth);
+        Rect scrollContent = new(0f, 0f, scrollWidth, minimumHeight);
         Widgets.BeginScrollView(panel, ref panelScroll, scrollContent);
         DrawSection(scrollContent);
         Widgets.EndScrollView();
@@ -141,28 +167,50 @@ internal sealed class TrainerWindow : Window
 
     private void DrawHeader(Rect header)
     {
-        Widgets.DrawBoxSolidWithOutline(header, TrainerUi.Surface, TrainerUi.Border);
+        TrainerUi.DrawCard(header);
         Widgets.DrawBoxSolid(new Rect(header.x, header.y, 3f, header.height), TrainerUi.Accent);
         float toggleX = header.xMax - 151f;
         DrawHeading(new Rect(header.x + 15f, header.y + 7f, toggleX - 25f, 34f), "RimWorld Trainer");
         TrainerUi.LabelMuted(new Rect(header.x + 15f, header.y + 38f, header.width - 166f, 24f),
             $"RimWorld {VersionControl.CurrentVersionStringWithRev}  ·  Active DLCs: {ActiveExpansions()}");
 
-        if (TrainerMod.Instance is { } mod &&
-            TrainerUi.Button(new Rect(toggleX, header.y + 6f, 110f, 29f),
-                mod.ShowTooltips ? "Tooltips on" : "Tooltips off", primary: mod.ShowTooltips))
+        if (TrainerMod.Instance is { } mod)
         {
-            mod.ShowTooltips = !mod.ShowTooltips;
+            Rect toggle = new(toggleX, header.y + 6f, 110f, 29f);
+            string label = mod.ShowTooltips ? "Tooltips on" : "Tooltips off";
+            if (TrainerUi.Button(toggle, label)) mod.ShowTooltips = !mod.ShowTooltips;
         }
 
         if (hotkey is not null && hotkey.MainKey != KeyCode.None)
             TrainerUi.LabelMuted(new Rect(toggleX, header.y + 38f, 142f, 24f), $"Open key: {hotkey.MainKeyLabel}");
     }
 
+    private string? SectionContext() => activeSection switch
+    {
+        Section.Items or Section.Colony or Section.Colonists or Section.Construction or Section.Royalty or
+            Section.Ideology or Section.Biotech or Section.Odyssey =>
+            TrainerUi.CurrentMap is { } map ? map.Parent?.LabelCap.ToString() : "No colony map selected",
+        Section.BasicCheats or Section.Checkpoints => "Current save",
+        _ => null
+    };
+
+    private static void DrawSectionHeading(Rect content, string heading, string? context)
+    {
+        float titleWidth = context is null || content.width < 404f ? content.width : content.width * 0.59f;
+        DrawHeading(new Rect(content.x, content.y, titleWidth, 36f), heading);
+        if (context is not null && titleWidth < content.width)
+            TrainerUi.TextAt(new Rect(content.x + titleWidth + 8f, content.y + 4f, content.width - titleWidth - 8f, 30f),
+                context, TrainerUi.TextMuted, GameFont.Tiny, TextAnchor.MiddleRight);
+        TrainerUi.Rule(content.x, content.y + 43f, content.width);
+    }
+
     private void DrawSection(Rect panel)
     {
         switch (activeSection)
         {
+            case Section.BasicCheats:
+                BasicCheatPanel.Draw(panel);
+                break;
             case Section.Colony:
                 colony.Draw(panel, controls);
                 break;
@@ -216,7 +264,7 @@ internal sealed class TrainerWindow : Window
 
     private void DrawNavigation(Rect bounds)
     {
-        Widgets.DrawBoxSolidWithOutline(bounds, TrainerUi.Surface, TrainerUi.Border);
+        TrainerUi.DrawCard(bounds);
         const float inset = 11f;
         const float clearWidth = 28f;
         float clearSpace = actionQuery.Length > 0 ? clearWidth + 4f : 0f;
@@ -259,10 +307,10 @@ internal sealed class TrainerWindow : Window
         Widgets.BeginScrollView(viewport, ref navigationScroll, new Rect(0f, 0f, rowWidth, rowsHeight));
         float y = 0f;
         Rect? selectedRow = null;
-        DrawNavigationGroup("QUICK ACCESS", QuickSections, rowWidth, ref y, ref selectedRow);
-        DrawNavigationGroup("COLONY TOOLS", ColonySections, rowWidth, ref y, ref selectedRow);
+        DrawNavigationGroup("Quick access", QuickSections, rowWidth, ref y, ref selectedRow);
+        DrawNavigationGroup("Colony tools", ColonySections, rowWidth, ref y, ref selectedRow);
         if (expansionSections.Length > 0)
-            DrawNavigationGroup("DLC TOOLS", expansionSections, rowWidth, ref y, ref selectedRow);
+            DrawNavigationGroup("Expansions", expansionSections, rowWidth, ref y, ref selectedRow);
         Widgets.EndScrollView();
 
         if (revealNavigation && selectedRow is { } destination)
@@ -277,7 +325,7 @@ internal sealed class TrainerWindow : Window
 
     private void DrawNavigationGroup(string heading, Section[] sections, float width, ref float y, ref Rect? selectedRow)
     {
-        TrainerUi.Label(new Rect(9f, y, width - 18f, NavHeadingHeight), heading, TrainerUi.TextMuted, GameFont.Tiny);
+        TrainerUi.TextAt(new Rect(9f, y, width - 18f, NavHeadingHeight), heading, TrainerUi.TextMuted, GameFont.Tiny);
         y += NavHeadingHeight;
         foreach (Section section in sections)
         {
@@ -294,15 +342,22 @@ internal sealed class TrainerWindow : Window
                 Widgets.DrawBoxSolid(row, TrainerUi.Raised);
             }
 
-            string title = section == Section.Functions ? "All functions" : section.ToString();
-            TrainerUi.Label(new Rect(row.x + 11f, row.y + 3f, row.width - 19f, 24f), title,
-                selected ? TrainerUi.Accent : Color.white);
+            string title = SectionTitle(section);
+            TrainerUi.TextAt(new Rect(row.x + 11f, row.y, row.width - 19f, row.height), title,
+                selected ? TrainerUi.Accent : TrainerUi.Ink);
             if (Widgets.ButtonInvisible(row)) Navigate(section);
             y += NavRowHeight;
         }
 
         y += 8f;
     }
+
+    private static string SectionTitle(Section section) => section switch
+    {
+        Section.Functions => "All functions",
+        Section.BasicCheats => "Basic cheats",
+        _ => section.ToString()
+    };
 
     private static ActionLink[] FindActions(ActionLink[] actions, string query)
     {
@@ -311,9 +366,9 @@ internal sealed class TrainerWindow : Window
 
         string phrase = string.Join(' ', terms);
         return actions
-            .Where(action => terms.All(term => action.SearchText.Contains(term, StringComparison.OrdinalIgnoreCase)))
-            .OrderByDescending(action => IsAvailable(action.Section))
-            .ThenBy(action => SearchRank(action, phrase))
+            .Where(action => IsAvailable(action.Section) && terms.All(term => action.SearchText.Contains(term, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(action => SearchRank(action, phrase))
+
             .ToArray();
     }
 
@@ -327,18 +382,22 @@ internal sealed class TrainerWindow : Window
 
     private void DrawActionList(Rect content, string heading, ActionLink[] links, string emptyMessage)
     {
-        DrawHeading(new Rect(content.x, content.y, content.width, 34f), heading);
+        DrawSectionHeading(content, heading, $"{links.Length:N0} {(links.Length == 1 ? "function" : "functions")}");
+        Rect viewport = new(content.x, content.y + 56f, content.width, Math.Max(0f, content.height - 56f));
         if (links.Length == 0)
         {
-            Widgets.Label(new Rect(content.x, content.y + 43f, content.width, 44f), emptyMessage);
+            Rect empty = new(viewport.x, viewport.y, viewport.width, 54f);
+            TrainerUi.DrawCard(empty);
+            TrainerUi.TextAt(empty.ContractedBy(12f), emptyMessage, TrainerUi.TextMuted);
+            TrainerUi.RegisterTooltip(empty, emptyMessage);
             return;
         }
 
-        const float rowHeight = 56f;
-        const float pinWidth = 76f;
-        Rect viewport = new(content.x, content.y + 43f, content.width, Math.Max(0f, content.height - 43f));
+        const float rowHeight = 59f;
+        const float pinWidth = 69f;
         float listHeight = rowHeight * links.Length;
         float width = viewport.width - (listHeight > viewport.height ? 18f : 0f);
+        actionScroll.y = Mathf.Clamp(actionScroll.y, 0f, Math.Max(0f, listHeight - viewport.height));
         Widgets.BeginScrollView(viewport, ref actionScroll, new Rect(0f, 0f, width, listHeight));
         TrainerMod? mod = TrainerMod.Instance;
         int first = Math.Max(0, (int)(actionScroll.y / rowHeight));
@@ -350,15 +409,24 @@ internal sealed class TrainerWindow : Window
             bool available = IsAvailable(action.Section);
             bool pinned = mod?.IsFavorite(action.Id) == true;
             bool canPin = mod is not null && (available || pinned);
-            Rect card = new(0f, y, width, rowHeight - 6f);
-            Rect linksArea = new(0f, y, width - (canPin ? pinWidth + 16f : 0f), card.height);
-            Color surface = available && Mouse.IsOver(linksArea) ? TrainerUi.AccentSurface : TrainerUi.Raised;
+            Rect card = new(0f, y, width, rowHeight - 5f);
+            Rect linksArea = new(0f, y, width - (canPin ? pinWidth + 12f : 0f), card.height);
+            Color surface = available && Mouse.IsOver(linksArea) ? TrainerUi.AccentSurface : TrainerUi.Surface;
             Widgets.DrawBoxSolidWithOutline(card, surface, TrainerUi.Border);
-            TrainerUi.Label(new Rect(12f, y + 4f, linksArea.width - 22f, 24f), action.Name,
-                available ? Color.white : TrainerUi.TextMuted);
-            TrainerUi.Label(new Rect(12f, y + 28f, linksArea.width - 22f, 18f),
-                available ? action.Section.ToString() : $"Requires active DLC: {action.Section}",
-                available ? TrainerUi.TextMuted : TrainerUi.TextWarning, GameFont.Tiny);
+            float nameWidth = linksArea.width - 24f;
+            if (linksArea.width >= 330f)
+            {
+                nameWidth -= 112f;
+                Rect category = new(linksArea.xMax - 120f, y + 4f, 108f, 22f);
+                TrainerUi.TextAt(category, SectionTitle(action.Section), TrainerUi.TextMuted,
+                    GameFont.Tiny, TextAnchor.MiddleRight);
+            }
+
+            TrainerUi.TextAt(new Rect(12f, y + 4f, nameWidth, 24f), action.Name,
+                available ? TrainerUi.Ink : TrainerUi.TextMuted);
+            string detail = available ? action.Help : $"Requires {SectionTitle(action.Section)}";
+            TrainerUi.TextAt(new Rect(12f, y + 28f, linksArea.width - 24f, 18f),
+                detail, available ? TrainerUi.TextMuted : TrainerUi.TextWarning, GameFont.Tiny);
             TrainerUi.RegisterTooltip(linksArea, action.Help);
             if (available && Widgets.ButtonInvisible(linksArea))
             {
@@ -367,7 +435,8 @@ internal sealed class TrainerWindow : Window
             }
 
             if (canPin && mod is not null &&
-                TrainerUi.Button(new Rect(width - pinWidth - 9f, y + 9f, pinWidth, 32f), pinned ? "Unpin" : "Pin"))
+                TrainerUi.Button(new Rect(width - pinWidth - 8f, y + 12f, pinWidth, 29f),
+                    pinned ? "Unpin" : "Pin", primary: pinned))
             {
                 mod.ToggleFavorite(action.Id);
                 UpdateFavorites();
@@ -381,18 +450,45 @@ internal sealed class TrainerWindow : Window
     private void UpdateFavorites()
     {
         favorites = TrainerMod.Instance is { } mod
-            ? Actions.Where(action => mod.IsFavorite(action.Id)).ToArray() : [];
+            ? Actions.Where(action => IsAvailable(action.Section) && mod.IsFavorite(action.Id)).ToArray() : [];
     }
 
     private void Navigate(Section section, string? actionId = null)
     {
         activeSection = section;
+        UpdateInteraction();
+        if (section == Section.Dashboard) dashboard.OnEnter();
         actionQuery = "";
         actionScroll = Vector2.zero;
         panelScroll = Vector2.zero;
         controls.Select(actionId);
         revealNavigation = actionId is not null;
         GUI.FocusControl(null);
+    }
+
+    private void OpenColonist(Pawn pawn)
+    {
+        if (TrainerUi.CurrentMap is not { } map || !ColonistActions.IsAvailable(pawn, map)) return;
+        Close();
+        Find.WindowStack.Add(new PawnEditorWindow(map, pawn));
+    }
+
+    private void DrawDashboardFavorites(DashboardCard card)
+    {
+        if (favorites.Length == 0)
+        {
+            card.Lines(["Pin actions from All functions."]);
+            return;
+        }
+
+        for (int i = 0; i < Math.Min(card.Capacity, favorites.Length); i++)
+        {
+            ActionLink favorite = favorites[i];
+            Rect row = card.Row(i);
+            if (TrainerUi.Button(row, favorite.Name, IsAvailable(favorite.Section)))
+                Navigate(favorite.Section, favorite.Id);
+            TrainerUi.RegisterTooltip(row, favorite.Help);
+        }
     }
 
     private static bool IsAvailable(Section section) => section switch
@@ -406,7 +502,7 @@ internal sealed class TrainerWindow : Window
     };
 
     private static void DrawHeading(Rect rect, string title) =>
-        TrainerUi.Label(rect, title, Color.white, GameFont.Medium);
+        TrainerUi.TextAt(rect, title, TrainerUi.Ink, GameFont.Medium);
 
     private static string ActiveExpansions()
     {

@@ -18,63 +18,95 @@ internal sealed class ColonyPanel
         Map? map = TrainerUi.CurrentMap;
         if (map is null)
         {
-            Rect reason = new(panel.x, panel.y, panel.width, 36f);
+            Rect reason = TrainerUi.StatusCard(panel, "Switch to a colony map to use these tools.");
             controls.HighlightPrerequisite(reason);
-            Widgets.Label(reason, "Switch to a colony map to use these tools.");
             return;
         }
 
         Rect overview = new(panel.x, panel.y, panel.width, 66f);
         TrainerUi.DrawCard(overview);
-        string mapName = map.Parent?.LabelCap.ToString() ?? "Current map";
         int colonists = map.mapPawns.FreeColonistsSpawned.Count();
         int selected = Find.Selector.NumSelected;
-        TrainerUi.Label(new Rect(overview.x + 14f, overview.y + 8f, overview.width - 28f, 26f),
-            mapName, Color.white);
-        TrainerUi.LabelMuted(new Rect(overview.x + 14f, overview.y + 34f, overview.width - 28f, 24f),
-            $"{colonists} free colonists on map  ·  {selected} selected");
+        DrawCount(overview.x + 14f, "Free colonists", colonists);
+        DrawCount(overview.center.x + 8f, "Selected on map", selected);
 
-        Building[] repairs = Find.Selector.SelectedObjectsListForReading.OfType<Building>()
-            .Where(building => CanRepair(building, map)).ToArray();
-        CompPowerBattery[] batteries = map.listerBuildings.AllBuildingsColonistOfClass<Building>()
-            .Select(building => building.GetComp<CompPowerBattery>()).OfType<CompPowerBattery>()
-            .Where(battery => CanCharge(battery, map)).ToArray();
-        Filth[] filth = map.listerFilthInHomeArea.FilthInHomeArea.OfType<Filth>()
-            .Where(spot => CanClean(spot, map)).ToArray();
+        Building[] repairs = RepairTargets(map);
+        CompPowerBattery[] batteries = ChargeTargets(map);
+        Filth[] filth = CleanTargets(map);
 
         string repairStatus = repairs.Length == 0 ? "Select damaged player-owned buildings on the map."
             : $"{repairs.Length} damaged buildings selected";
-        if (DrawTool(panel, 78f, controls, ActionIds.RepairBuildings, RepairAction, RepairHelp, repairStatus, repairs.Length > 0))
+        if (DrawTool(ToolCard(0), controls, ActionIds.RepairBuildings, "Repairs", "Repair selected", RepairHelp, repairStatus, repairs.Length > 0))
         {
-            TrainerUi.ConfirmChange($"Restore {repairs.Length} selected buildings to full hit points?\n\n" +
-                "Mechanical breakdowns still require repair.", () => Apply(map, repairs, Repair, "Repaired", "buildings"));
+            ConfirmRepair(map, repairs);
         }
 
         string chargeStatus = batteries.Length == 0 ? "No player-owned batteries need charging."
             : $"{batteries.Length} batteries below full charge";
-        if (DrawTool(panel, 184f, controls, ActionIds.RechargeBatteries, ChargeAction, ChargeHelp, chargeStatus, batteries.Length > 0))
+        if (DrawTool(ToolCard(1), controls, ActionIds.RechargeBatteries, "Battery storage", "Recharge batteries", ChargeHelp, chargeStatus, batteries.Length > 0))
         {
-            TrainerUi.ConfirmChange($"Fill {batteries.Length} player-owned batteries on this map?\n\n" +
-                "This includes disconnected batteries.", () => Apply(map, batteries, Charge, "Recharged", "batteries"));
+            ConfirmCharge(map, batteries);
         }
 
         string cleanStatus = filth.Length == 0 ? "There is no filth inside the Home area."
             : $"{filth.Length} filth spots inside the Home area";
-        if (DrawTool(panel, 290f, controls, ActionIds.CleanHome, CleanAction, CleanHelp, cleanStatus, filth.Length > 0))
+        if (DrawTool(ToolCard(2), controls, ActionIds.CleanHome, "Home area", "Clean Home area", CleanHelp, cleanStatus, filth.Length > 0))
         {
-            TrainerUi.ConfirmChange($"Remove {filth.Length} filth spots inside the Home area on this map?",
-                () => Apply(map, filth, Clean, "Removed", "filth spots"));
+            ConfirmClean(map, filth);
+        }
+
+        void DrawCount(float x, string label, int count)
+        {
+            float width = overview.width / 2f - 22f;
+            TrainerUi.TextAt(new Rect(x, overview.y + 6f, width, 20f), label, TrainerUi.TextMuted, GameFont.Tiny);
+            TrainerUi.TextAt(new Rect(x, overview.y + 25f, width, 31f), count.ToString("N0"), TrainerUi.Ink, GameFont.Medium);
+        }
+
+        Rect ToolCard(int index)
+        {
+            const float gap = 11f;
+            float top = overview.yMax + gap;
+            if (panel.width < 535f) return new Rect(panel.x, top + index * 108f, panel.width, 97f);
+            float width = (panel.width - gap * 2f) / 3f;
+            return new Rect(panel.x + index * (width + gap), top, width, 116f);
         }
     }
 
-    private static bool DrawTool(Rect panel, float offset, ActionControls controls, string id, string name, string help,
+    internal static Building[] RepairTargets(Map map) => Find.Selector.SelectedObjectsListForReading
+        .OfType<Building>().Where(building => CanRepair(building, map)).ToArray();
+
+    internal static CompPowerBattery[] ChargeTargets(Map map) => map.listerBuildings.AllBuildingsColonistOfClass<Building>()
+        .Select(building => building.GetComp<CompPowerBattery>()).OfType<CompPowerBattery>()
+        .Where(battery => CanCharge(battery, map)).ToArray();
+
+    internal static Filth[] CleanTargets(Map map) => map.listerFilthInHomeArea.FilthInHomeArea.OfType<Filth>()
+        .Where(spot => CanClean(spot, map)).ToArray();
+
+    internal static void ConfirmRepair(Map map, Building[] repairs) =>
+        TrainerUi.ConfirmChange($"Restore {repairs.Length} selected buildings to full hit points?\n\n" +
+            "Mechanical breakdowns still require repair.", () => Apply(map, repairs, Repair, "Repaired", "buildings"));
+
+    internal static void ConfirmCharge(Map map, CompPowerBattery[] batteries) =>
+        TrainerUi.ConfirmChange($"Fill {batteries.Length} player-owned batteries on this map?\n\n" +
+            "This includes disconnected batteries.", () => Apply(map, batteries, Charge, "Recharged", "batteries"));
+
+    internal static void ConfirmClean(Map map, Filth[] filth) =>
+        TrainerUi.ConfirmChange($"Remove {filth.Length} filth spots inside the Home area on this map?",
+            () => Apply(map, filth, Clean, "Removed", "filth spots"));
+
+    private static bool DrawTool(Rect card, ActionControls controls, string id, string title, string name, string help,
         string status, bool available)
     {
-        Rect card = new(panel.x, panel.y + offset, panel.width, 94f);
         TrainerUi.DrawCard(card);
-        TrainerUi.LabelMuted(new Rect(card.x + 14f, card.y + 10f, card.width - 28f, 27f), status);
-        return controls.Button(id, new Rect(card.x + 14f, card.y + 43f, Math.Min(248f, card.width - 28f), 34f),
-            name, help, available);
+        Rect area = card.ContractedBy(11f);
+        bool wide = card.width >= 435f;
+        TrainerUi.TextAt(new Rect(area.x, area.y, area.width, 24f), title, TrainerUi.Ink);
+        Rect answer = new(area.x, area.y + 25f, Math.Max(0f, area.width - (wide ? 185f : 0f)), 24f);
+        TrainerUi.TextAt(answer, status, available ? TrainerUi.Accent : TrainerUi.TextMuted, GameFont.Tiny);
+        TrainerUi.RegisterTooltip(answer, status);
+        float buttonWidth = wide ? 164f : area.width;
+        return controls.Button(id, new Rect(wide ? area.xMax - buttonWidth : area.x, area.yMax - 30f, buttonWidth, 30f),
+            name, help, available, primary: true);
     }
 
     private static bool OwnedBuilding(Building building, Map map) =>
@@ -98,7 +130,7 @@ internal sealed class ColonyPanel
         return building.HitPoints == building.MaxHitPoints;
     }
 
-    private static bool Charge(CompPowerBattery battery, Map map)
+    internal static bool Charge(CompPowerBattery battery, Map map)
     {
         if (!CanCharge(battery, map)) return false;
         battery.SetStoredEnergyPct(1f);
@@ -121,7 +153,9 @@ internal sealed class ColonyPanel
         }
 
         int applied = targets.Count(target => effect(target, map));
-        Messages.Message($"{verb} {applied} of {targets.Length} {units}.",
+        string result = $"{verb} {applied} of {targets.Length} {units}.";
+        if (applied > 0) DashboardSession.Record(result);
+        Messages.Message(result,
             applied > 0 ? MessageTypeDefOf.PositiveEvent : MessageTypeDefOf.RejectInput, false);
     }
 }

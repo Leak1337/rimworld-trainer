@@ -30,9 +30,8 @@ internal sealed class BiotechPanel
     {
         if (TrainerUi.CurrentMap is not { } map)
         {
-            Rect reason = new(panel.x, panel.y, panel.width, 28f);
+            Rect reason = TrainerUi.StatusCard(panel, "Open a colony map to use Biotech tools.");
             controls.HighlightPrerequisite(reason);
-            Widgets.Label(reason, "Open a colony map to use Biotech tools.");
             return;
         }
 
@@ -58,8 +57,11 @@ internal sealed class BiotechPanel
             return;
         }
 
+        TrainerUi.DrawCard(new Rect(panel.x, panel.y + 38f, panel.width, 108f));
+        TrainerUi.DrawCard(new Rect(panel.x, panel.y + 151f, panel.width, panel.height - 151f));
+        panel = new Rect(panel.x + 12f, panel.y, panel.width - 24f, panel.height - 8f);
         DrawBandwidth(panel, target, map, controls);
-        TrainerUi.GroupHeading(new Rect(panel.x, panel.y + 149f, panel.width, 23f), "Gene editor");
+        TrainerUi.GroupHeading(new Rect(panel.x, panel.y + 155f, panel.width, 22f), "Gene editor");
         if (target.genes is { } genes)
         {
             DrawGenes(panel, target, map, genes, controls);
@@ -82,7 +84,8 @@ internal sealed class BiotechPanel
             : $"Bandwidth: {tracker.UsedBandwidth}/{tracker.TotalBandwidth} used{(granted ? "  ·  Bonus already active" : "")}";
         TrainerUi.GroupHeading(new Rect(panel.x, panel.y + 44f, panel.width, 23f), "Mech control");
         DrawLine(panel, 73f, status);
-        if (controls.Button(ActionIds.GrantBandwidth, new Rect(panel.x, panel.y + 104f, 218f, 34f), BandwidthAction, BandwidthHelp,
+        float button = Math.Min(218f, panel.width);
+        if (controls.Button(ActionIds.GrantBandwidth, new Rect(panel.xMax - button, panel.y + 104f, button, 34f), BandwidthAction, BandwidthHelp,
                 tracker is not null && boost is not null && !granted) && tracker is not null && boost is not null)
         {
             TrainerUi.ConfirmChange(
@@ -105,14 +108,15 @@ internal sealed class BiotechPanel
 
         pawn.health.AddHediff(boost);
         tracker.Notify_BandwidthChanged();
+        DashboardSession.Record($"Granted mech bandwidth to {pawn.LabelShortCap}.");
         Messages.Message($"{pawn.LabelShortCap} now has {tracker.TotalBandwidth} total mech bandwidth.",
             pawn, MessageTypeDefOf.PositiveEvent, false);
     }
 
     private void DrawGenes(Rect panel, Pawn pawn, Map map, Pawn_GeneTracker genes, ActionControls controls)
     {
-        Widgets.Label(new Rect(panel.x, panel.y + 181f, 103f, 28f), "Find a gene");
-        string nextQuery = Widgets.TextField(new Rect(panel.x + 106f, panel.y + 179f, panel.width - 106f, 30f), query, 80);
+        TrainerUi.TextAt(new Rect(panel.x, panel.y + 186f, 103f, 28f), "Find a gene", TrainerUi.TextMuted);
+        string nextQuery = Widgets.TextField(new Rect(panel.x + 106f, panel.y + 185f, panel.width - 106f, 30f), query, 80);
         if (nextQuery != query || matches is null)
         {
             query = nextQuery;
@@ -160,7 +164,7 @@ internal sealed class BiotechPanel
         }
 
         const float rowHeight = 28f;
-        float width = viewport.width - 18f;
+        float width = viewport.width - (found.Length * rowHeight > viewport.height ? 18f : 0f);
         Widgets.BeginScrollView(viewport, ref geneScroll, new Rect(0f, 0f, width, rowHeight * found.Length));
         int first = Math.Max(0, (int)(geneScroll.y / rowHeight));
         int end = Math.Min(found.Length, first + (int)Math.Ceiling(viewport.height / rowHeight) + 1);
@@ -168,10 +172,11 @@ internal sealed class BiotechPanel
         {
             GeneDef gene = found[i];
             Rect row = new(0f, i * rowHeight, width, rowHeight);
-            if (gene == selectedGene) Widgets.DrawBoxSolid(row, TrainerUi.AccentSurface);
-            else if (Mouse.IsOver(row)) Widgets.DrawBoxSolid(row, TrainerUi.Raised);
-            string status = genes.HasXenogene(gene) ? "  ·  Xenogene" : genes.HasEndogene(gene) ? "  ·  Inherited" : "";
-            Widgets.LabelEllipses(new Rect(6f, row.y, row.width - 8f, row.height), $"{gene.LabelCap}{status}");
+            TrainerUi.DrawRow(row, i, selected: gene == selectedGene, interactive: true);
+            string status = genes.HasXenogene(gene) ? "Xenogene" : genes.HasEndogene(gene) ? "Inherited" : "";
+            TrainerUi.TextAt(new Rect(9f, row.y, row.width - 102f, row.height), gene.LabelCap, TrainerUi.Ink);
+            TrainerUi.TextAt(new Rect(row.xMax - 89f, row.y, 81f, row.height), status,
+                TrainerUi.TextMuted, GameFont.Tiny, TextAnchor.MiddleRight);
             if (Widgets.ButtonInvisible(row))
             {
                 selectedGene = gene;
@@ -199,6 +204,7 @@ internal sealed class BiotechPanel
 
         if (add) genes.AddGene(gene, xenogene: true);
         else genes.RemoveGene(genes.Xenogenes.First(existing => existing.def == gene));
+        DashboardSession.Record($"{(add ? "Added" : "Removed")} {gene.LabelCap} for {pawn.LabelShortCap}.");
         Messages.Message($"Updated {gene.LabelCap} for {pawn.LabelShortCap}.", pawn, MessageTypeDefOf.PositiveEvent, false);
     }
 
@@ -221,5 +227,5 @@ internal sealed class BiotechPanel
     }
 
     private static void DrawLine(Rect panel, float offset, string text) =>
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y + offset, panel.width, 28f), text);
+        TrainerUi.TextAt(new Rect(panel.x, panel.y + offset, panel.width, 28f), text, TrainerUi.TextMuted);
 }

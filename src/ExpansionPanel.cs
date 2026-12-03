@@ -35,6 +35,7 @@ internal sealed class ExpansionPanel
         Pawn_RoyaltyTracker? royalty = pawn.royalty;
         bool hasHonor = empire is { defeated: false } && royalty is not null;
         int honor = hasHonor ? royalty!.GetFavor(empire!) : 0;
+        panel = DrawToolCards(panel);
         DrawGroup(panel, 44f, "Empire honor");
         bool canGrant = hasHonor && honor <= int.MaxValue - HonorGrant;
         string honorStatus = !hasHonor ? "Requires an active Empire faction and a colonist eligible for honor."
@@ -57,6 +58,7 @@ internal sealed class ExpansionPanel
                 psyfocus is { CurrentPsyfocus: < 1f }) && psyfocus is not null)
         {
             psyfocus.RechargePsyfocus();
+            DashboardSession.Record($"Refilled psyfocus for {pawn.LabelShortCap}.");
             Messages.Message($"Refilled psyfocus for {pawn.LabelShortCap}.", pawn, MessageTypeDefOf.PositiveEvent, false);
         }
     }
@@ -73,6 +75,7 @@ internal sealed class ExpansionPanel
         }
 
         royalty.GainFavor(empire, HonorGrant);
+        DashboardSession.Record($"Granted {HonorGrant} Empire honor to {pawn.LabelShortCap}.");
         Messages.Message($"{pawn.LabelShortCap} now has {royalty.GetFavor(empire)} Empire honor.",
             pawn, MessageTypeDefOf.PositiveEvent, false);
     }
@@ -92,6 +95,7 @@ internal sealed class ExpansionPanel
         }
 
         Pawn? pawn = DrawTarget(panel, map, controls, controls.IsSelected(ActionIds.RestoreCertainty));
+        panel = DrawToolCards(panel);
         Pawn_IdeoTracker? belief = pawn is not null && !pawn.DevelopmentalStage.Baby() ? pawn.ideo : null;
         Ideo? personal = belief?.Ideo;
         DrawGroup(panel, 44f, "Colonist certainty");
@@ -102,6 +106,7 @@ internal sealed class ExpansionPanel
                 personal is not null && belief is { Certainty: < 1f }) && pawn is not null && belief is not null)
         {
             belief.OffsetCertainty(1f);
+            DashboardSession.Record($"Restored certainty for {pawn.LabelShortCap}.");
             Messages.Message($"{pawn.LabelShortCap}'s certainty is now {belief.Certainty:P0}.",
                 pawn, MessageTypeDefOf.PositiveEvent, false);
         }
@@ -117,6 +122,7 @@ internal sealed class ExpansionPanel
         if (controls.Button(ActionIds.FillDevelopment, ActionRect(panel, 217f), "Fill development points", DevelopmentHelp, remaining > 0) &&
             development is not null && development.TryAddDevelopmentPoints(remaining))
         {
+            DashboardSession.Record("Filled ideoligion development points.");
             Messages.Message("Ready to reform in the Ideology tab.", MessageTypeDefOf.PositiveEvent, false);
         }
     }
@@ -140,18 +146,32 @@ internal sealed class ExpansionPanel
         return selectedPawn;
     }
 
-    private static void DrawLine(Rect panel, float offset, string text) =>
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y + offset, panel.width, 28f), text);
+    private static Rect DrawToolCards(Rect panel)
+    {
+        TrainerUi.DrawCard(new Rect(panel.x, panel.y + 38f, panel.width, 109f));
+        TrainerUi.DrawCard(new Rect(panel.x, panel.y + 151f, panel.width, 109f));
+        return new Rect(panel.x + 12f, panel.y, panel.width - 24f, panel.height);
+    }
+
+    private static void DrawLine(Rect panel, float offset, string text)
+    {
+        Rect line = new(panel.x, panel.y + offset, panel.width, 28f);
+        TrainerUi.TextAt(line, text, TrainerUi.TextMuted);
+        TrainerUi.RegisterTooltip(line, text);
+    }
 
     private static void DrawBlocked(Rect panel, ActionControls controls, string message)
     {
-        Rect reason = new(panel.x, panel.y, panel.width, 28f);
+        Rect reason = TrainerUi.StatusCard(panel, message);
         controls.HighlightPrerequisite(reason);
-        Widgets.Label(reason, message);
     }
 
     private static void DrawGroup(Rect panel, float offset, string heading) =>
         TrainerUi.GroupHeading(new Rect(panel.x, panel.y + offset, panel.width, 23f), heading);
 
-    private static Rect ActionRect(Rect panel, float offset) => new(panel.x, panel.y + offset, 224f, 34f);
+    private static Rect ActionRect(Rect panel, float offset)
+    {
+        float width = Math.Min(224f, panel.width);
+        return new Rect(panel.xMax - width, panel.y + offset, width, 34f);
+    }
 }

@@ -38,7 +38,9 @@ internal static class ColonistActions
             }
         }
 
-        Report($"Healed {healed} temporary injuries for {pawn.LabelShortCap}.", pawn);
+        string result = $"Healed {healed} temporary injuries for {pawn.LabelShortCap}.";
+        if (healed > 0) DashboardSession.Record(result);
+        Report(result, pawn);
     }
 
     public static void RefillNeeds(Pawn pawn, Map map)
@@ -48,6 +50,14 @@ internal static class ColonistActions
             return;
         }
 
+        int refilled = ApplyNeeds(pawn);
+        string result = $"Refilled {refilled} needs for {pawn.LabelShortCap}.";
+        if (refilled > 0) DashboardSession.Record(result);
+        Report(result, pawn);
+    }
+
+    internal static int ApplyNeeds(Pawn pawn)
+    {
         int refilled = 0;
         foreach (Need need in RefillableNeeds(pawn))
         {
@@ -59,7 +69,7 @@ internal static class ColonistActions
             }
         }
 
-        Report($"Refilled {refilled} needs for {pawn.LabelShortCap}.", pawn);
+        return refilled;
     }
 
     public static void SetSkillLevel(Pawn pawn, Map map, SkillDef def, int level)
@@ -81,9 +91,19 @@ internal static class ColonistActions
             return;
         }
 
+        int previous = skill.GetLevel(false);
+        float progress = skill.xpSinceLastLevel;
         skill.Level = level;
         skill.xpSinceLastLevel = 0f;
-        Report($"Set {pawn.LabelShortCap}'s {def.LabelCap} base level to {level}.", pawn);
+        string result = $"Set {pawn.LabelShortCap}'s {def.LabelCap} base level to {level}.";
+        DashboardSession.Record(result, () =>
+        {
+            if (!IsAvailable(pawn, map) || skill.GetLevel(false) != level || skill.xpSinceLastLevel != 0f) return false;
+            skill.Level = previous;
+            skill.xpSinceLastLevel = progress;
+            return true;
+        });
+        Report(result, pawn);
     }
 
     public static void SetSkillPassion(Pawn pawn, Map map, SkillDef def, Passion passion)
@@ -98,8 +118,22 @@ internal static class ColonistActions
         }
 
         if (skill.passion == passion) return;
+        Passion previous = skill.passion;
         skill.passion = passion;
-        Report($"Set {pawn.LabelShortCap}'s {def.LabelCap} passion to {passion.ToString().ToLowerInvariant()}.", pawn);
+        string result = $"Set {pawn.LabelShortCap}'s {def.LabelCap} passion to {passion.ToString().ToLowerInvariant()}.";
+        DashboardSession.Record(result, () =>
+        {
+            if (!IsAvailable(pawn, map) || skill.passion != passion) return false;
+            skill.passion = previous;
+            return true;
+        });
+        Report(result, pawn);
+    }
+
+    internal static void HealFreshInjuries(Pawn pawn)
+    {
+        foreach (Hediff_Injury injury in HealableInjuries(pawn).ToArray())
+            injury.Heal(injury.Severity);
     }
 
     private static IEnumerable<Hediff_Injury> HealableInjuries(Pawn pawn) =>

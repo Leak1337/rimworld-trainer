@@ -10,6 +10,8 @@ public sealed class TrainerMod : Mod
     {
         settings = GetSettings<TrainerSettings>();
         Instance = this;
+        LongEventHandler.ExecuteWhenFinished(BasicCheatHooks.Install);
+        LongEventHandler.ExecuteWhenFinished(PawnProfileHooks.Install);
     }
 
     internal static TrainerMod? Instance { get; private set; }
@@ -27,6 +29,8 @@ public sealed class TrainerMod : Mod
 
     internal bool IsFavorite(string actionId) => settings.FavoriteActions.Contains(actionId);
 
+    internal DashboardLayout Dashboard => settings.Dashboard;
+
     internal void ToggleFavorite(string actionId)
     {
         if (!settings.FavoriteActions.Remove(actionId))
@@ -42,6 +46,7 @@ public sealed class TrainerSettings : ModSettings
 {
     internal bool ShowTooltips = true;
     internal HashSet<string> FavoriteActions = new(StringComparer.Ordinal);
+    internal DashboardLayout Dashboard = new();
 
     public override void ExposeData()
     {
@@ -49,5 +54,7 @@ public sealed class TrainerSettings : ModSettings
         Scribe_Values.Look(ref ShowTooltips, "showTooltips", defaultValue: true);
         Scribe_Collections.Look(ref FavoriteActions, "favoriteActions", LookMode.Value);
         FavoriteActions ??= new HashSet<string>(StringComparer.Ordinal);
+        Scribe_Deep.Look(ref Dashboard, "dashboard");
+        Dashboard ??= new DashboardLayout();
     }
 }

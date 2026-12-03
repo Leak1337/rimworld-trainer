@@ -9,6 +9,7 @@ internal static class ActionIds
     public const string Heal = "heal-injuries";
     public const string RefillNeeds = "refill-needs";
     public const string SetSkill = "set-skill";
+    public const string PawnEditor = "pawn-editor";
     public const string SetPassion = "set-passion";
     public const string RepairBuildings = "repair-buildings";
     public const string RechargeBatteries = "recharge-batteries";
@@ -49,11 +50,11 @@ internal sealed class ActionControls
         revealRect = null;
     }
 
-    public bool Button(string actionId, Rect rect, string label, string help, bool enabled = true)
+    public bool Button(string actionId, Rect rect, string label, string help, bool enabled = true, bool primary = false)
     {
         Highlight(actionId, rect);
         TrainerUi.RegisterTooltip(rect, help);
-        return TrainerUi.Button(rect, label, active: enabled, primary: IsSelected(actionId));
+        return TrainerUi.Button(rect, label, active: enabled, primary: primary || IsSelected(actionId));
     }
 
     public void Highlight(string actionId, Rect rect)

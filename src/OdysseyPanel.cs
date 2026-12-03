@@ -17,9 +17,8 @@ internal sealed class OdysseyPanel
         Building_GravEngine? engine = map is null ? null : GravshipUtility.GetPlayerGravEngine_NewTemp(map);
         if (engine is not { Spawned: true } || engine.Faction != Faction.OfPlayer)
         {
-            Rect reason = new(panel.x, panel.y, panel.width, 36f);
+            Rect reason = TrainerUi.StatusCard(panel, "Open a map with a player-owned grav engine.");
             controls.HighlightPrerequisite(reason);
-            Widgets.Label(reason, "Open a map with a player-owned grav engine.");
             return;
         }
 
@@ -29,14 +28,21 @@ internal sealed class OdysseyPanel
             .OfType<CompRefuelable>()
             .ToArray();
         bool canRefill = tanks.Any(tank => tank.Fuel < tank.Props.fuelCapacity && tank.Props.FuelMultiplierCurrentDifficulty > 0f);
-        TrainerUi.GroupHeading(new Rect(panel.x, panel.y, panel.width, 23f), "Fuel");
+        TrainerUi.DrawCard(new Rect(panel.x, panel.y, panel.width, 126f));
+        Rect area = new(panel.x + 12f, panel.y + 9f, panel.width - 24f, 105f);
+        TrainerUi.GroupHeading(new Rect(area.x, area.y, area.width, 23f), "Fuel");
         string tankStatus = tanks.Length == 0 ? "Connect a functioning fuel tank to the gravship."
             : engine.TotalFuel >= engine.MaxFuel ? "Connected tanks are full."
             : !canRefill ? "Refueling is unavailable at the current difficulty settings."
             : $"Gravship fuel: {engine.TotalFuel:0.##}/{engine.MaxFuel:0.##}  ·  Connected tanks: {tanks.Length}";
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y + 29f, panel.width, 28f), tankStatus);
-        if (controls.Button(ActionIds.RefillGravship, new Rect(panel.x, panel.y + 61f, 224f, 34f), RefillAction, FuelHelp, canRefill))
+        TrainerUi.TextAt(new Rect(area.x, area.y + 28f, area.width, 22f), tankStatus, TrainerUi.TextMuted);
+        if (engine.MaxFuel > 0f)
+            TrainerUi.Meter(new Rect(area.x, area.y + 55f, area.width, 5f), engine.TotalFuel / engine.MaxFuel, TrainerUi.Accent);
+        float buttonWidth = Math.Min(224f, area.width);
+        if (controls.Button(ActionIds.RefillGravship, new Rect(area.xMax - buttonWidth, area.yMax - 32f, buttonWidth, 32f),
+                RefillAction, FuelHelp, canRefill, primary: true))
         {
+            float previousFuel = engine.TotalFuel;
             foreach (CompRefuelable tank in tanks)
             {
                 float missing = tank.Props.fuelCapacity - tank.Fuel;
@@ -48,6 +54,7 @@ internal sealed class OdysseyPanel
                 }
             }
 
+            if (engine.TotalFuel > previousFuel) DashboardSession.Record("Refilled gravship fuel.");
             Messages.Message($"Gravship fuel: {engine.TotalFuel:0.##}/{engine.MaxFuel:0.##}.",
                 engine, MessageTypeDefOf.PositiveEvent, false);
         }
@@ -68,12 +75,16 @@ internal sealed class OdysseyPanel
                 : report.Reason ?? "The gravship cannot launch from this map.";
         }
 
-        Rect heading = new(panel.x, panel.y + 115f, panel.width, 23f);
+        Rect card = new(panel.x, panel.y + 138f, panel.width, 100f);
+        TrainerUi.DrawCard(card);
+        Rect area = card.ContractedBy(12f);
+        Rect heading = new(area.x, area.y, area.width, 23f);
         TrainerUi.GroupHeading(heading, "Launch readiness");
         TrainerUi.RegisterTooltip(heading, StatusHelp);
-        Rect details = new(panel.x, panel.y + 144f, panel.width, 56f);
+        Rect details = new(area.x, area.y + 30f, area.width, 36f);
         controls.Highlight(ActionIds.GravshipStatus, details);
-        Widgets.Label(details, status);
+        TrainerUi.TextAt(details, status, TrainerUi.TextMuted);
+        TrainerUi.RegisterTooltip(details, status);
     }
 
     private static bool IsAttached(CompGravshipFacility component, Building_GravEngine engine) =>

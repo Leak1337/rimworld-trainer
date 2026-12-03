@@ -3,8 +3,9 @@
   <name>RimWorld Trainer</name>
   <author>RimWorld Trainer contributors</author>
   <packageId>leak1337.rimworldtrainer</packageId>
+  <modVersion>1.0.5</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>Open Trainer from the bottom bar for searchable item, colonist, research, construction, and DLC tools.</description>
+  <description>Open Trainer from the bottom bar for a live colony dashboard, direct actions, and item, colonist, research, construction, and DLC tools.</description>
 </ModMetaData>
