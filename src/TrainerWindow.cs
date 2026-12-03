@@ -7,6 +7,8 @@ namespace RimWorldTrainer;
 internal sealed class TrainerWindow : Window
 {
     private const float RowHeight = 32f;
+    private readonly ColonistPanel colonists = new();
+    private bool showColonists;
 
     private readonly ThingDef[] catalog = DefDatabase<ThingDef>.AllDefsListForReading
         .Where(ItemSpawn.CanSpawn)
@@ -39,8 +41,33 @@ internal sealed class TrainerWindow : Window
         Widgets.Label(new Rect(0f, 0f, width, 24f), $"RimWorld {VersionControl.CurrentVersionStringWithRev}");
         Widgets.LabelEllipses(new Rect(0f, 25f, width, 24f), $"Active DLCs: {ActiveExpansions()}");
 
-        Widgets.Label(new Rect(0f, 61f, 58f, 28f), "Search");
-        string query = Widgets.TextField(new Rect(64f, 59f, width - 64f, 30f), search, 100);
+        float tabWidth = (width - 8f) / 2f;
+        if (Widgets.RadioButtonLabeled(new Rect(0f, 56f, tabWidth, 28f), "Items", !showColonists))
+        {
+            showColonists = false;
+        }
+
+        if (Widgets.RadioButtonLabeled(new Rect(tabWidth + 8f, 56f, tabWidth, 28f), "Colonists", showColonists))
+        {
+            showColonists = true;
+        }
+
+        Rect panel = new(0f, 96f, width, Math.Max(0f, bounds.height - 96f));
+        if (showColonists)
+        {
+            colonists.Draw(panel);
+        }
+        else
+        {
+            DrawItems(panel);
+        }
+    }
+
+    private void DrawItems(Rect bounds)
+    {
+        float width = bounds.width;
+        Widgets.Label(new Rect(0f, bounds.y + 2f, 58f, 28f), "Search");
+        string query = Widgets.TextField(new Rect(64f, bounds.y, width - 64f, 30f), search, 100);
         if (matches is null || query != search)
         {
             search = query;
@@ -51,8 +78,9 @@ internal sealed class TrainerWindow : Window
             scrollPosition = Vector2.zero;
         }
 
-        float footerTop = bounds.height - 98f;
-        DrawCatalog(new Rect(0f, 100f, width, Math.Max(0f, footerTop - 108f)), matches);
+        float footerTop = bounds.yMax - 98f;
+        float catalogTop = bounds.y + 41f;
+        DrawCatalog(new Rect(0f, catalogTop, width, Math.Max(0f, footerTop - catalogTop - 8f)), matches);
         DrawSpawnControls(new Rect(0f, footerTop, width, 98f));
     }
 

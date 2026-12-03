@@ -23,7 +23,15 @@ An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load
 
 The first alpha was tested on **RimWorld 1.7.5021 rev1365** with **Royalty, Ideology, Biotech, Anomaly, and Odyssey** active together. The test covered item search, custom material selection, multiple-item placement, and saving and reloading a colony after an item spawn.
 
-The mod declares no external mod dependencies. Separate DLC combinations, RimWorld 1.6, and third-party mod packs are still awaiting playtesting. Special items that require extra game data, such as corpses and genepacks, are excluded from the spawn catalog. Dedicated DLC tools and colonist editing are planned.
+The mod declares no external mod dependencies. Separate DLC combinations, RimWorld 1.6, and third-party mod packs are still awaiting playtesting. Special items that require extra game data, such as corpses and genepacks, are excluded from the spawn catalog.
+
+## Colonists in the upcoming alpha
+
+Open **Trainer → Colonists** and choose a free colonist on the current map. If one colonist was selected when you opened the trainer, the panel uses them as the starting target.
+
+- **Heal injuries** removes temporary injuries. Scars, missing body parts, and illnesses remain.
+- **Refill needs** tops up food, rest, recreation, and comfort.
+- **Set level** changes a single enabled skill's base level from 0 to 20 and resets progress toward its next level. The panel shows the effective level separately so aptitude bonuses and penalties remain visible.
 
 ## Build from source
 
