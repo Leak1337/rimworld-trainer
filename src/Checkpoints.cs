@@ -11,7 +11,7 @@ internal static class Checkpoints
     public const string Help =
         "Creates a separate, timestamped colony save. Open it later from RimWorld's Load game menu.";
 
-    public static void Draw(Rect panel)
+    public static void Draw(Rect panel, ActionControls controls)
     {
         Game? game = Current.Game;
         string? blocked = BlockingReason(game);
@@ -22,7 +22,7 @@ internal static class Checkpoints
 
         Widgets.Label(new Rect(panel.x, panel.y, panel.width, 56f),
             blocked ?? "Save a separate copy of your colony before making changes. You can reopen it from Load game.");
-        if (!TrainerUi.ActionButton(new Rect(panel.x, panel.y + 66f, 224f, 34f), ActionName, Help, blocked is null)
+        if (!controls.Button(ActionIds.SaveCheckpoint, new Rect(panel.x, panel.y + 66f, 224f, 34f), ActionName, Help, blocked is null)
             || game is null)
         {
             return;

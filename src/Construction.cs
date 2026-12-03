@@ -14,18 +14,18 @@ internal static class Construction
         .ThenBy(pawn => pawn.thingIDNumber)
         .FirstOrDefault();
 
-    public static bool CanFinish(Thing thing, Map map, Pawn builder)
+    public static string? BlockedReason(Thing thing, Map map, Pawn builder)
     {
-        if (!IsOwnedPlan(thing, map) || TryGetBuilding(thing) is not { } building ||
-            GenConstruct.FirstBlockingThing(thing, builder) is not null)
-        {
-            return false;
-        }
+        if (!IsOwnedPlan(thing, map) || TryGetBuilding(thing) is not { } building) return "Plan no longer available";
+        if (GenConstruct.FirstBlockingThing(thing, builder) is { } blocker) return $"Blocked by {blocker.LabelShort}";
 
         ThingDef? stuff = thing is Frame frame ? frame.Stuff : ((Blueprint_Build)thing).EntityToBuildStuff();
-        return (!building.MadeFromStuff || stuff is not null) &&
-            GenConstruct.CanBuildOnTerrain(building, thing.Position, map, thing.Rotation, thing, stuff) &&
-            !thing.OccupiedRect().Cells.Any(cell => map.thingGrid.ThingsListAtFast(cell).Any(occupant => occupant is Pawn));
+        if (building.MadeFromStuff && stuff is null) return "Missing building material type";
+        if (!GenConstruct.CanBuildOnTerrain(building, thing.Position, map, thing.Rotation, thing, stuff))
+            return "Unsuitable terrain";
+        if (thing.OccupiedRect().Cells.Any(cell => map.thingGrid.ThingsListAtFast(cell).Any(occupant => occupant is Pawn)))
+            return "Pawn in the footprint";
+        return null;
     }
 
     public static void Finish(IReadOnlyList<Thing> plans, Map map, Pawn builder)
@@ -39,7 +39,7 @@ internal static class Construction
         int finished = 0;
         foreach (Thing plan in plans)
         {
-            if (!IsBuilder(builder, map) || !CanFinish(plan, map, builder))
+            if (!IsBuilder(builder, map) || BlockedReason(plan, map, builder) is not null)
             {
                 continue;
             }

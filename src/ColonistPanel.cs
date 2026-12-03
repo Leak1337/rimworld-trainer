@@ -10,24 +10,30 @@ internal sealed class ColonistPanel
     public const string NeedsHelp = "Tops up food, rest, recreation, and comfort for this colonist.";
     public const string SkillHelp =
         "Sets the chosen skill's base level from 0 to 20 and resets progress toward the next level. Aptitudes still apply.";
+    public const string PassionAction = "Set skill passion";
+    public const string PassionHelp = "Changes the chosen skill's passion. Passion affects learning speed. Skill level and XP are preserved.";
+
+    private static readonly Passion[] Passions = [Passion.None, Passion.Minor, Passion.Major];
 
     private Pawn? selectedPawn;
     private SkillDef? selectedSkill;
     private string levelText = "";
-    private bool initializedTarget;
+    private Map? targetMap;
 
-    public void Draw(Rect panel)
+    public void Draw(Rect panel, ActionControls controls)
     {
         Map? map = TrainerUi.CurrentMap;
         if (map is null)
         {
-            Widgets.Label(new Rect(0f, panel.y, panel.width, 28f), "Open a colony map to use these actions.");
+            Rect reason = new(0f, panel.y, panel.width, 28f);
+            controls.HighlightPrerequisite(reason);
+            Widgets.Label(reason, "Open a colony map to use these actions.");
             return;
         }
 
-        if (!initializedTarget)
+        if (targetMap != map)
         {
-            initializedTarget = true;
+            targetMap = map;
             SetPawn(TrainerUi.SelectedColonist(map));
         }
 
@@ -36,15 +42,21 @@ internal sealed class ColonistPanel
             SetPawn(null);
         }
 
-        TrainerUi.DrawColonistPicker(new Rect(0f, panel.y, panel.width, 32f), map, selectedPawn, SetPawn);
+        Rect picker = new(0f, panel.y, panel.width, 32f);
+        if (selectedPawn is null) controls.HighlightPrerequisite(picker);
+        TrainerUi.DrawColonistPicker(picker, map, selectedPawn, pawn =>
+        {
+            SetPawn(pawn);
+            controls.RequestReveal();
+        });
         if (selectedPawn is not { } target)
         {
             Widgets.Label(new Rect(0f, panel.y + 44f, panel.width, 28f), "Choose a colonist on this map.");
             return;
         }
 
-        DrawHealthAndNeeds(panel, map, target);
-        DrawSkills(panel, map, target);
+        DrawHealthAndNeeds(panel, map, target, controls);
+        DrawSkills(panel, map, target, controls);
     }
 
     private void SetPawn(Pawn? pawn)
@@ -54,32 +66,41 @@ internal sealed class ColonistPanel
         levelText = "";
     }
 
-    private static void DrawHealthAndNeeds(Rect panel, Map map, Pawn pawn)
+    private static void DrawHealthAndNeeds(Rect panel, Map map, Pawn pawn, ActionControls controls)
     {
-        float y = panel.y + 52f;
+        TrainerUi.GroupHeading(new Rect(0f, panel.y + 44f, panel.width, 23f), "Health and needs");
+        float y = panel.y + 78f;
         float width = (panel.width - 12f) / 2f;
         int injuries = ColonistActions.HealableInjuryCount(pawn);
         int needs = ColonistActions.RefillableNeedCount(pawn);
-        if (TrainerUi.ActionButton(new Rect(0f, y, width, 32f), $"Heal injuries ({injuries})", HealHelp, injuries > 0))
+        if (controls.Button(ActionIds.Heal, new Rect(0f, y, width, 32f), $"Heal injuries ({injuries})", HealHelp, injuries > 0))
         {
             ColonistActions.HealInjuries(pawn, map);
         }
 
-        if (TrainerUi.ActionButton(new Rect(width + 12f, y, width, 32f), $"Refill needs ({needs})", NeedsHelp, needs > 0))
+        if (controls.Button(ActionIds.RefillNeeds, new Rect(width + 12f, y, width, 32f), $"Refill needs ({needs})", NeedsHelp, needs > 0))
         {
             ColonistActions.RefillNeeds(pawn, map);
         }
 
-        Widgets.LabelEllipses(new Rect(0f, y + 37f, panel.width, 27f),
-            "Heal temporary injuries or refill food, rest, recreation, and comfort.");
+        if (injuries == 0) Widgets.LabelEllipses(new Rect(0f, y + 38f, width, 26f), "No temporary injuries.");
+        if (needs == 0) Widgets.LabelEllipses(new Rect(width + 12f, y + 38f, width, 26f), "No needs to refill.");
     }
 
-    private void DrawSkills(Rect panel, Map map, Pawn pawn)
+    private void DrawSkills(Rect panel, Map map, Pawn pawn, ActionControls controls)
     {
-        float y = panel.y + 133f;
+        TrainerUi.GroupHeading(new Rect(0f, panel.y + 152f, panel.width, 23f), "Skills");
+        float y = panel.y + 186f;
         SkillRecord? skill = selectedSkill is { } def ? pawn.skills?.GetSkill(def) : null;
         string selection = skill is null ? "Choose skill" : (string)skill.def.LabelCap;
-        if (Widgets.ButtonText(new Rect(0f, y, panel.width, 32f), selection))
+        Rect picker = new(0f, y, panel.width, 32f);
+        if (skill is null)
+        {
+            controls.Highlight(ActionIds.SetSkill, picker);
+            controls.Highlight(ActionIds.SetPassion, picker);
+        }
+
+        if (TrainerUi.Button(picker, selection))
         {
             var choices = (pawn.skills?.skills ?? [])
                 .OrderBy(record => record.def.label, StringComparer.CurrentCultureIgnoreCase)
@@ -89,6 +110,7 @@ internal sealed class ColonistPanel
                     {
                         selectedSkill = record.def;
                         levelText = record.GetLevel(false).ToString();
+                        controls.RequestReveal();
                     }))
                 .ToList();
             if (choices.Count == 0)
@@ -109,7 +131,7 @@ internal sealed class ColonistPanel
         levelText = Widgets.TextField(levelField, levelText, 3);
         bool validLevel = int.TryParse(levelText, out int level) && level is >= SkillRecord.MinLevel and <= SkillRecord.MaxLevel;
         bool canApply = validLevel && !skill.TotallyDisabled && skill.GetLevel(false) != level;
-        if (TrainerUi.ActionButton(new Rect(panel.width - 138f, y + 43f, 138f, 31f), "Set level", SkillHelp, canApply))
+        if (controls.Button(ActionIds.SetSkill, new Rect(panel.width - 138f, y + 43f, 138f, 31f), "Set level", SkillHelp, canApply))
         {
             SkillDef confirmedSkill = skill.def;
             TrainerUi.ConfirmChange(
@@ -118,9 +140,32 @@ internal sealed class ColonistPanel
                 () => ColonistActions.SetSkillLevel(pawn, map, confirmedSkill, level));
         }
 
-        string detail = skill.TotallyDisabled
-            ? "This skill is disabled for this colonist."
-            : $"Base: {skill.GetLevel(false)}   Effective: {skill.Level}   Enter a base level from 0 to 20.";
+        int baseLevel = skill.GetLevel(false);
+        string status = skill.TotallyDisabled ? "This skill is disabled for this colonist."
+            : !validLevel ? "Enter a whole number from 0 to 20."
+            : level == baseLevel ? "This level is already set."
+            : "Progress toward the next level will reset.";
+        string detail = $"Base: {baseLevel}   Effective: {skill.Level}   ·   {status}";
         Widgets.LabelEllipses(new Rect(0f, y + 82f, panel.width, 27f), detail);
+
+        DrawPassion(new Rect(0f, y + 122f, panel.width, 34f), pawn, map, skill, controls);
+    }
+
+    private static void DrawPassion(Rect row, Pawn pawn, Map map, SkillRecord skill, ActionControls controls)
+    {
+        const float buttonWidth = 160f;
+        TrainerUi.LabelMuted(new Rect(row.x, row.y + 3f, row.width - buttonWidth - 10f, 27f), $"Passion: {skill.passion}");
+        if (!controls.Button(ActionIds.SetPassion, new Rect(row.xMax - buttonWidth, row.y, buttonWidth, row.height),
+                PassionAction, PassionHelp, !skill.TotallyDisabled)) return;
+
+        SkillDef def = skill.def;
+        Passion previous = skill.passion;
+        var choices = Passions.Select(passion => new FloatMenuOption(
+            passion == previous ? $"{passion} (current)" : passion.ToString(),
+            passion == previous ? null : () =>
+                TrainerUi.ConfirmChange(
+                    $"Change {pawn.LabelShortCap}'s {def.LabelCap} passion from {previous} to {passion}?",
+                    () => ColonistActions.SetSkillPassion(pawn, map, def, passion)))).ToList();
+        Find.WindowStack.Add(new FloatMenu(choices));
     }
 }

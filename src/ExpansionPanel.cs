@@ -16,15 +16,15 @@ internal sealed class ExpansionPanel
     private Map? targetMap;
     private Pawn? selectedPawn;
 
-    public void DrawRoyalty(Rect panel)
+    public void DrawRoyalty(Rect panel, ActionControls controls)
     {
         if (TrainerUi.CurrentMap is not { } map)
         {
-            DrawLine(panel, 0f, "Open a colony map to use Royalty tools.");
+            DrawBlocked(panel, controls, "Open a colony map to use Royalty tools.");
             return;
         }
 
-        Pawn? pawn = DrawTarget(panel, map);
+        Pawn? pawn = DrawTarget(panel, map, controls, highlightMissingTarget: true);
         if (pawn is null)
         {
             DrawLine(panel, 45f, "Choose a colonist on this map.");
@@ -35,9 +35,13 @@ internal sealed class ExpansionPanel
         Pawn_RoyaltyTracker? royalty = pawn.royalty;
         bool hasHonor = empire is { defeated: false } && royalty is not null;
         int honor = hasHonor ? royalty!.GetFavor(empire!) : 0;
-        DrawLine(panel, 45f, hasHonor ? $"Empire honor: {honor}" : "Empire honor is unavailable for this colonist.");
-        if (TrainerUi.ActionButton(ActionRect(panel, 76f), $"Grant {HonorGrant} honor", HonorHelp,
-                hasHonor && honor <= int.MaxValue - HonorGrant) && empire is not null && royalty is not null)
+        DrawGroup(panel, 44f, "Empire honor");
+        bool canGrant = hasHonor && honor <= int.MaxValue - HonorGrant;
+        string honorStatus = !hasHonor ? "Requires an active Empire faction and a colonist eligible for honor."
+            : !canGrant ? "Empire honor is at its maximum." : $"Empire honor: {honor}";
+        DrawLine(panel, 73f, honorStatus);
+        if (controls.Button(ActionIds.GrantHonor, ActionRect(panel, 104f), $"Grant {HonorGrant} honor", HonorHelp,
+                canGrant) && empire is not null && royalty is not null)
         {
             TrainerUi.ConfirmChange(
                 $"Grant {HonorGrant} Empire honor to {pawn.LabelShortCap}?\n\n" +
@@ -46,9 +50,10 @@ internal sealed class ExpansionPanel
         }
 
         Pawn_PsychicEntropyTracker? psyfocus = pawn.HasPsylink ? pawn.psychicEntropy : null;
-        DrawLine(panel, 132f, psyfocus is null ? "This colonist needs a psylink."
-            : $"Psyfocus: {psyfocus.CurrentPsyfocus:P0}");
-        if (TrainerUi.ActionButton(ActionRect(panel, 163f), "Refill psyfocus", PsyfocusHelp,
+        DrawGroup(panel, 157f, "Psylink");
+        DrawLine(panel, 186f, psyfocus is null ? "This colonist needs a psylink."
+            : psyfocus.CurrentPsyfocus >= 1f ? "Psyfocus is already full." : $"Psyfocus: {psyfocus.CurrentPsyfocus:P0}");
+        if (controls.Button(ActionIds.RefillPsyfocus, ActionRect(panel, 217f), "Refill psyfocus", PsyfocusHelp,
                 psyfocus is { CurrentPsyfocus: < 1f }) && psyfocus is not null)
         {
             psyfocus.RechargePsyfocus();
@@ -72,27 +77,28 @@ internal sealed class ExpansionPanel
             pawn, MessageTypeDefOf.PositiveEvent, false);
     }
 
-    public void DrawIdeology(Rect panel)
+    public void DrawIdeology(Rect panel, ActionControls controls)
     {
         if (TrainerUi.CurrentMap is not { } map)
         {
-            DrawLine(panel, 0f, "Open a colony map to use Ideology tools.");
+            DrawBlocked(panel, controls, "Open a colony map to use Ideology tools.");
             return;
         }
 
         if (Find.IdeoManager.classicMode)
         {
-            DrawLine(panel, 0f, "Ideoligions are disabled in this game.");
+            DrawBlocked(panel, controls, "Ideoligions are disabled in this game.");
             return;
         }
 
-        Pawn? pawn = DrawTarget(panel, map);
+        Pawn? pawn = DrawTarget(panel, map, controls, controls.IsSelected(ActionIds.RestoreCertainty));
         Pawn_IdeoTracker? belief = pawn is not null && !pawn.DevelopmentalStage.Baby() ? pawn.ideo : null;
         Ideo? personal = belief?.Ideo;
-        DrawLine(panel, 45f, personal is not null && belief is not null
-            ? $"{personal.name}  ·  Certainty: {belief.Certainty:P0}"
+        DrawGroup(panel, 44f, "Colonist certainty");
+        DrawLine(panel, 73f, personal is not null && belief is not null
+            ? belief.Certainty >= 1f ? "Certainty is already full." : $"{personal.name}  ·  Certainty: {belief.Certainty:P0}"
             : pawn is null ? "Choose a colonist to restore their certainty." : "This colonist has no active ideoligion.");
-        if (TrainerUi.ActionButton(ActionRect(panel, 76f), "Restore certainty", CertaintyHelp,
+        if (controls.Button(ActionIds.RestoreCertainty, ActionRect(panel, 104f), "Restore certainty", CertaintyHelp,
                 personal is not null && belief is { Certainty: < 1f }) && pawn is not null && belief is not null)
         {
             belief.OffsetCertainty(1f);
@@ -103,17 +109,19 @@ internal sealed class ExpansionPanel
         Ideo? primary = Faction.OfPlayer.ideos?.PrimaryIdeo;
         IdeoDevelopmentTracker? development = primary is { Fluid: true } ? primary.development : null;
         int remaining = development is null ? 0 : development.NextReformationDevelopmentPoints - development.Points;
-        DrawLine(panel, 132f, development is null || primary is null
+        DrawGroup(panel, 157f, "Fluid ideoligion");
+        DrawLine(panel, 186f, development is null || primary is null
             ? "The colony's primary ideoligion needs to be fluid."
-            : $"{primary.name}  ·  Development points: {development.Points}/{development.NextReformationDevelopmentPoints}");
-        if (TrainerUi.ActionButton(ActionRect(panel, 163f), "Fill development points", DevelopmentHelp, remaining > 0) &&
+            : remaining <= 0 ? "Enough points for the next reform." :
+                $"{primary.name}  ·  Development points: {development.Points}/{development.NextReformationDevelopmentPoints}");
+        if (controls.Button(ActionIds.FillDevelopment, ActionRect(panel, 217f), "Fill development points", DevelopmentHelp, remaining > 0) &&
             development is not null && development.TryAddDevelopmentPoints(remaining))
         {
             Messages.Message("Ready to reform in the Ideology tab.", MessageTypeDefOf.PositiveEvent, false);
         }
     }
 
-    private Pawn? DrawTarget(Rect panel, Map map)
+    private Pawn? DrawTarget(Rect panel, Map map, ActionControls controls, bool highlightMissingTarget)
     {
         if (targetMap != map)
         {
@@ -122,12 +130,28 @@ internal sealed class ExpansionPanel
         }
 
         if (selectedPawn is { } pawn && !ColonistActions.IsAvailable(pawn, map)) selectedPawn = null;
-        TrainerUi.DrawColonistPicker(new Rect(panel.x, panel.y, panel.width, 32f), map, selectedPawn, pawn => selectedPawn = pawn);
+        Rect picker = new(panel.x, panel.y, panel.width, 32f);
+        if (selectedPawn is null && highlightMissingTarget) controls.HighlightPrerequisite(picker);
+        TrainerUi.DrawColonistPicker(picker, map, selectedPawn, pawn =>
+        {
+            selectedPawn = pawn;
+            controls.RequestReveal();
+        });
         return selectedPawn;
     }
 
     private static void DrawLine(Rect panel, float offset, string text) =>
         Widgets.LabelEllipses(new Rect(panel.x, panel.y + offset, panel.width, 28f), text);
+
+    private static void DrawBlocked(Rect panel, ActionControls controls, string message)
+    {
+        Rect reason = new(panel.x, panel.y, panel.width, 28f);
+        controls.HighlightPrerequisite(reason);
+        Widgets.Label(reason, message);
+    }
+
+    private static void DrawGroup(Rect panel, float offset, string heading) =>
+        TrainerUi.GroupHeading(new Rect(panel.x, panel.y + offset, panel.width, 23f), heading);
 
     private static Rect ActionRect(Rect panel, float offset) => new(panel.x, panel.y + offset, 224f, 34f);
 }

@@ -11,25 +11,27 @@ internal sealed class AnomalyPanel
     public const string ResearchHelp =
         "Adds the remaining entity knowledge to the active project in this tier. Normal research requirements apply.";
 
-    public void Draw(Rect panel)
+    public void Draw(Rect panel, ActionControls controls)
     {
         ResearchManager manager = Find.ResearchManager;
-        DrawProject(panel, manager, KnowledgeCategoryDefOf.Basic, BasicAction, 0f);
-        DrawProject(panel, manager, KnowledgeCategoryDefOf.Advanced, AdvancedAction, 101f);
+        DrawProject(panel, controls, manager, KnowledgeCategoryDefOf.Basic, ActionIds.BasicResearch, BasicAction, 0f);
+        DrawProject(panel, controls, manager, KnowledgeCategoryDefOf.Advanced, ActionIds.AdvancedResearch, AdvancedAction, 115f);
     }
 
-    private static void DrawProject(Rect panel, ResearchManager manager, KnowledgeCategoryDef category,
-        string action, float offset)
+    private static void DrawProject(Rect panel, ActionControls controls, ResearchManager manager, KnowledgeCategoryDef category,
+        string actionId, string action, float offset)
     {
         ResearchProjectDef? project = manager.GetProject(category);
         float progress = project is null ? 0f : manager.GetKnowledge(project);
         bool ready = project is not null && project.knowledgeCategory == category && project.CanStartNow
             && progress < project.Cost;
         string status = project is null ? $"Select a {category.label} project in the Anomaly research tab."
-            : !ready ? $"{project.LabelCap}  ·  Research requirements unmet or project complete"
+            : project.IsFinished ? $"{project.LabelCap} is already complete."
+            : !ready ? $"{project.LabelCap}  ·  Research requirements unmet"
             : $"{project.LabelCap}  ·  Knowledge: {progress:0.##}/{project.Cost:0.##}";
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y + offset, panel.width, 28f), status);
-        if (TrainerUi.ActionButton(new Rect(panel.x, panel.y + offset + 32f, 224f, 34f), action, ResearchHelp, ready)
+        TrainerUi.GroupHeading(new Rect(panel.x, panel.y + offset, panel.width, 23f), category.LabelCap);
+        Widgets.LabelEllipses(new Rect(panel.x, panel.y + offset + 29f, panel.width, 28f), status);
+        if (controls.Button(actionId, new Rect(panel.x, panel.y + offset + 61f, 224f, 34f), action, ResearchHelp, ready)
             && project is not null)
         {
             TrainerUi.ConfirmChange(

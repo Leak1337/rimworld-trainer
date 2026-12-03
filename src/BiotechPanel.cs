@@ -26,11 +26,13 @@ internal sealed class BiotechPanel
     private GeneDef[]? matches;
     private Vector2 geneScroll;
 
-    public void Draw(Rect panel)
+    public void Draw(Rect panel, ActionControls controls)
     {
         if (TrainerUi.CurrentMap is not { } map)
         {
-            DrawLine(panel, 0f, "Open a colony map to use Biotech tools.");
+            Rect reason = new(panel.x, panel.y, panel.width, 28f);
+            controls.HighlightPrerequisite(reason);
+            Widgets.Label(reason, "Open a colony map to use Biotech tools.");
             return;
         }
 
@@ -42,10 +44,13 @@ internal sealed class BiotechPanel
         }
 
         if (selectedPawn is { } previous && !ColonistActions.IsAvailable(previous, map)) selectedPawn = null;
-        TrainerUi.DrawColonistPicker(new Rect(panel.x, panel.y, panel.width, 32f), map, selectedPawn, pawn =>
+        Rect picker = new(panel.x, panel.y, panel.width, 32f);
+        if (selectedPawn is null) controls.HighlightPrerequisite(picker);
+        TrainerUi.DrawColonistPicker(picker, map, selectedPawn, pawn =>
         {
             selectedPawn = pawn;
             selectedGene = null;
+            controls.RequestReveal();
         });
         if (selectedPawn is not { } target)
         {
@@ -53,26 +58,31 @@ internal sealed class BiotechPanel
             return;
         }
 
-        DrawBandwidth(panel, target, map);
+        DrawBandwidth(panel, target, map, controls);
+        TrainerUi.GroupHeading(new Rect(panel.x, panel.y + 149f, panel.width, 23f), "Gene editor");
         if (target.genes is { } genes)
         {
-            DrawGenes(panel, target, map, genes);
+            DrawGenes(panel, target, map, genes, controls);
         }
         else
         {
-            DrawLine(panel, 104f, "This colonist does not have a gene tracker.");
+            Rect reason = new(panel.x, panel.y + 179f, panel.width, 28f);
+            if (!controls.IsSelected(ActionIds.GrantBandwidth)) controls.HighlightPrerequisite(reason);
+            Widgets.Label(reason, "This colonist does not have a gene tracker.");
         }
     }
 
-    private static void DrawBandwidth(Rect panel, Pawn pawn, Map map)
+    private static void DrawBandwidth(Rect panel, Pawn pawn, Map map, ActionControls controls)
     {
         Pawn_MechanitorTracker? tracker = MechanitorUtility.IsMechanitor(pawn) ? pawn.mechanitor : null;
         HediffDef? boost = DefDatabase<HediffDef>.GetNamedSilentFail("RimWorldTrainer_BandwidthBoost");
         bool granted = boost is not null && pawn.health.hediffSet.HasHediff(boost);
         string status = tracker is null ? "This colonist needs a mechlink."
-            : $"Bandwidth: {tracker.UsedBandwidth}/{tracker.TotalBandwidth} used{(granted ? "  ·  Bonus active" : "")}";
-        Widgets.LabelEllipses(new Rect(panel.x, panel.y + 46f, panel.width - 224f, 28f), status);
-        if (TrainerUi.ActionButton(new Rect(panel.xMax - 218f, panel.y + 43f, 218f, 34f), BandwidthAction, BandwidthHelp,
+            : boost is null ? "The bandwidth bonus definition could not be loaded."
+            : $"Bandwidth: {tracker.UsedBandwidth}/{tracker.TotalBandwidth} used{(granted ? "  ·  Bonus already active" : "")}";
+        TrainerUi.GroupHeading(new Rect(panel.x, panel.y + 44f, panel.width, 23f), "Mech control");
+        DrawLine(panel, 73f, status);
+        if (controls.Button(ActionIds.GrantBandwidth, new Rect(panel.x, panel.y + 104f, 218f, 34f), BandwidthAction, BandwidthHelp,
                 tracker is not null && boost is not null && !granted) && tracker is not null && boost is not null)
         {
             TrainerUi.ConfirmChange(
@@ -80,8 +90,6 @@ internal sealed class BiotechPanel
                 $"Current use: {tracker.UsedBandwidth}/{tracker.TotalBandwidth}. The bonus is saved with the colony.",
                 () => GrantBandwidth(pawn, map, boost));
         }
-
-        Widgets.DrawLineHorizontal(panel.x, panel.y + 91f, panel.width);
     }
 
     private static void GrantBandwidth(Pawn pawn, Map map, HediffDef boost)
@@ -101,10 +109,10 @@ internal sealed class BiotechPanel
             pawn, MessageTypeDefOf.PositiveEvent, false);
     }
 
-    private void DrawGenes(Rect panel, Pawn pawn, Map map, Pawn_GeneTracker genes)
+    private void DrawGenes(Rect panel, Pawn pawn, Map map, Pawn_GeneTracker genes, ActionControls controls)
     {
-        DrawLine(panel, 104f, "Find an in-game gene");
-        string nextQuery = Widgets.TextField(new Rect(panel.x, panel.y + 133f, panel.width, 30f), query, 80);
+        Widgets.Label(new Rect(panel.x, panel.y + 181f, 103f, 28f), "Find a gene");
+        string nextQuery = Widgets.TextField(new Rect(panel.x + 106f, panel.y + 179f, panel.width - 106f, 30f), query, 80);
         if (nextQuery != query || matches is null)
         {
             query = nextQuery;
@@ -115,21 +123,25 @@ internal sealed class BiotechPanel
             geneScroll = Vector2.zero;
         }
 
-        float footer = Math.Max(170f, panel.height - 70f);
-        DrawGeneList(new Rect(panel.x, panel.y + 171f, panel.width, Math.Max(0f, footer - 177f)), genes, matches);
+        float footer = panel.height - 90f;
+        DrawGeneList(new Rect(panel.x, panel.y + 218f, panel.width, Math.Max(0f, footer - 224f)), genes, matches, controls);
 
         GeneDef? gene = selectedGene;
         string? addBlocked = gene is null ? null : WhyAddIsBlocked(genes, gene);
         string? removeBlocked = gene is null ? null : WhyRemoveIsBlocked(genes, gene);
-        string detail = gene is null ? "Choose a gene."
-            : $"{gene.LabelCap}  ·  {(genes.HasGene(gene) ? removeBlocked ?? "Xenogene installed" : addBlocked ?? "Available")}";
-        DrawLine(panel, footer, detail);
+        DrawLine(panel, footer, gene is null ? "Choose a gene." : (string)gene.LabelCap);
 
         float width = Math.Min(190f, (panel.width - 10f) / 2f);
-        bool add = TrainerUi.ActionButton(new Rect(panel.x, panel.y + footer + 28f, width, 34f), AddAction, AddHelp,
+        float removeX = panel.x + panel.width / 2f + 5f;
+        bool add = controls.Button(ActionIds.AddXenogene, new Rect(panel.x, panel.y + footer + 26f, width, 32f), AddAction, AddHelp,
             gene is not null && addBlocked is null);
-        bool remove = TrainerUi.ActionButton(new Rect(panel.x + width + 10f, panel.y + footer + 28f, width, 34f),
+        bool remove = controls.Button(ActionIds.RemoveXenogene, new Rect(removeX, panel.y + footer + 26f, width, 32f),
             RemoveAction, RemoveHelp, gene is not null && removeBlocked is null);
+        float reasonWidth = (panel.width - 10f) / 2f;
+        if (addBlocked is not null)
+            Widgets.LabelEllipses(new Rect(panel.x, panel.y + footer + 62f, reasonWidth, 24f), addBlocked);
+        if (removeBlocked is not null)
+            Widgets.LabelEllipses(new Rect(removeX, panel.y + footer + 62f, reasonWidth, 24f), removeBlocked);
         if ((add || remove) && gene is not null)
         {
             string verb = add ? "Add" : "Remove";
@@ -139,7 +151,7 @@ internal sealed class BiotechPanel
         }
     }
 
-    private void DrawGeneList(Rect viewport, Pawn_GeneTracker genes, GeneDef[] found)
+    private void DrawGeneList(Rect viewport, Pawn_GeneTracker genes, GeneDef[] found, ActionControls controls)
     {
         if (found.Length == 0)
         {
@@ -156,11 +168,15 @@ internal sealed class BiotechPanel
         {
             GeneDef gene = found[i];
             Rect row = new(0f, i * rowHeight, width, rowHeight);
-            if (gene == selectedGene) Widgets.DrawHighlightSelected(row);
-            Widgets.DrawHighlightIfMouseover(row);
+            if (gene == selectedGene) Widgets.DrawBoxSolid(row, TrainerUi.AccentSurface);
+            else if (Mouse.IsOver(row)) Widgets.DrawBoxSolid(row, TrainerUi.Raised);
             string status = genes.HasXenogene(gene) ? "  ·  Xenogene" : genes.HasEndogene(gene) ? "  ·  Inherited" : "";
             Widgets.LabelEllipses(new Rect(6f, row.y, row.width - 8f, row.height), $"{gene.LabelCap}{status}");
-            if (Widgets.ButtonInvisible(row)) selectedGene = gene;
+            if (Widgets.ButtonInvisible(row))
+            {
+                selectedGene = gene;
+                controls.RequestReveal();
+            }
         }
 
         Widgets.EndScrollView();

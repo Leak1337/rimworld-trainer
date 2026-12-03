@@ -13,7 +13,7 @@ internal sealed class ColonyProjectsPanel
 
     private Vector2 constructionScroll;
 
-    public void DrawResearch(Rect panel)
+    public void DrawResearch(Rect panel, ActionControls controls)
     {
         ResearchManager? manager = Current.Game is null ? null : Find.ResearchManager;
         ResearchProjectDef? project = manager?.GetProject();
@@ -27,7 +27,7 @@ internal sealed class ColonyProjectsPanel
                 "The project is finished or its research requirements are not met.");
         }
 
-        if (TrainerUi.ActionButton(new Rect(panel.x, panel.y + 91f, 224f, 34f),
+        if (controls.Button(ActionIds.FinishResearch, new Rect(panel.x, panel.y + 91f, 224f, 34f),
                 "Finish current project", ResearchHelp, ready) && manager is not null && project is not null)
         {
             TrainerUi.ConfirmChange(
@@ -36,12 +36,14 @@ internal sealed class ColonyProjectsPanel
         }
     }
 
-    public void DrawConstruction(Rect panel)
+    public void DrawConstruction(Rect panel, ActionControls controls)
     {
         Map? map = TrainerUi.CurrentMap;
         if (map is null)
         {
-            Widgets.Label(new Rect(panel.x, panel.y, panel.width, 28f), "Open a colony map to finish construction.");
+            Rect reason = new(panel.x, panel.y, panel.width, 28f);
+            controls.HighlightPrerequisite(reason);
+            Widgets.Label(reason, "Open a colony map to finish construction.");
             return;
         }
 
@@ -49,12 +51,16 @@ internal sealed class ColonyProjectsPanel
             .Where(thing => Construction.IsOwnedPlan(thing, map))
             .ToArray();
         Pawn? builder = Construction.FindBuilder(map);
-        Thing[] ready = builder is null ? [] : plans.Where(plan => Construction.CanFinish(plan, map, builder)).ToArray();
+        var planStates = plans.Select(plan => (Plan: plan,
+            Blocked: builder is null ? "Requires an eligible builder" : Construction.BlockedReason(plan, map, builder)))
+            .ToArray();
+        Thing[] ready = planStates.Where(state => state.Blocked is null).Select(state => state.Plan).ToArray();
         string status = plans.Length == 0 ? "Select player-owned building blueprints or frames on the map."
             : builder is null ? "A standing colonist who can construct is required."
+            : ready.Length == 0 ? "No selected plans are ready. See the reasons below."
             : $"{ready.Length} of {plans.Length} ready  ·  Builder: {builder.LabelShortCap}";
         Widgets.LabelEllipses(new Rect(panel.x, panel.y, panel.width, 29f), status);
-        if (TrainerUi.ActionButton(new Rect(panel.x, panel.y + 38f, 224f, 34f),
+        if (controls.Button(ActionIds.FinishConstruction, new Rect(panel.x, panel.y + 38f, 224f, 34f),
                 "Finish selected plans", ConstructionHelp, ready.Length > 0) && builder is not null)
         {
             TrainerUi.ConfirmChange(
@@ -69,16 +75,15 @@ internal sealed class ColonyProjectsPanel
         Rect list = new(panel.x, panel.y + 85f, panel.width, Math.Max(0f, panel.height - 85f));
         float width = list.width - 18f;
         Widgets.BeginScrollView(list, ref constructionScroll, new Rect(0f, 0f, width, plans.Length * rowHeight));
-        for (int i = 0; i < plans.Length; i++)
+        int first = Math.Max(0, (int)(constructionScroll.y / rowHeight));
+        int end = Math.Min(plans.Length, first + (int)Math.Ceiling(list.height / rowHeight) + 1);
+        for (int i = first; i < end; i++)
         {
-            Thing plan = plans[i];
-            bool canFinish = ready.Contains(plan);
+            var (plan, blocked) = planStates[i];
             var row = new Rect(0f, i * rowHeight, width, rowHeight);
-            Widgets.LabelEllipses(row, $"{plan.LabelCap}  ·  {(canFinish ? "Ready" : "Unavailable")}");
-            if (!canFinish)
-            {
-                TrainerUi.RegisterTooltip(row, "This building needs an eligible builder, suitable terrain, and a clear footprint.");
-            }
+            float statusX = width * 0.45f;
+            Widgets.LabelEllipses(new Rect(row.x, row.y, statusX - 8f, row.height), plan.LabelCap);
+            Widgets.LabelEllipses(new Rect(statusX, row.y, row.width - statusX, row.height), blocked ?? "Ready");
         }
 
         Widgets.EndScrollView();

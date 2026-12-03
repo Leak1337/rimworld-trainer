@@ -86,6 +86,22 @@ internal static class ColonistActions
         Report($"Set {pawn.LabelShortCap}'s {def.LabelCap} base level to {level}.", pawn);
     }
 
+    public static void SetSkillPassion(Pawn pawn, Map map, SkillDef def, Passion passion)
+    {
+        if (!VerifyTarget(pawn, map)) return;
+
+        SkillRecord? skill = pawn.skills?.GetSkill(def);
+        if (skill is null || skill.TotallyDisabled || passion is not (Passion.None or Passion.Minor or Passion.Major))
+        {
+            Messages.Message("That skill or passion is unavailable.", MessageTypeDefOf.RejectInput, false);
+            return;
+        }
+
+        if (skill.passion == passion) return;
+        skill.passion = passion;
+        Report($"Set {pawn.LabelShortCap}'s {def.LabelCap} passion to {passion.ToString().ToLowerInvariant()}.", pawn);
+    }
+
     private static IEnumerable<Hediff_Injury> HealableInjuries(Pawn pawn) =>
         pawn.health.hediffSet.hediffs.OfType<Hediff_Injury>()
             .Where(injury => injury.Severity > 0f && !injury.IsPermanent());

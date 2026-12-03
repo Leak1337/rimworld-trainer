@@ -24,7 +24,7 @@ internal sealed class ItemsPanel
     private ThingDef? selectedMaterial;
     private ThingDef[] materials = [];
 
-    public void Draw(Rect bounds, Action close)
+    public void Draw(Rect bounds, ActionControls controls, Action close)
     {
         float width = bounds.width;
         Widgets.Label(new Rect(0f, bounds.y + 2f, 58f, 28f), "Search");
@@ -40,10 +40,12 @@ internal sealed class ItemsPanel
             scrollPosition = Vector2.zero;
         }
 
-        float footerTop = bounds.yMax - 98f;
+        bool compact = width < 430f;
+        float footerHeight = compact ? 136f : 98f;
+        float footerTop = bounds.yMax - footerHeight;
         float catalogTop = bounds.y + 41f;
         DrawCatalog(new Rect(0f, catalogTop, width, Math.Max(0f, footerTop - catalogTop - 8f)), matches);
-        DrawSpawnControls(new Rect(0f, footerTop, width, 98f), close);
+        DrawSpawnControls(new Rect(0f, footerTop, width, footerHeight), controls, close, compact);
     }
 
     private void DrawCatalog(Rect viewport, ThingDef[] items)
@@ -64,10 +66,10 @@ internal sealed class ItemsPanel
             Rect row = new(0f, index * RowHeight, rowWidth, RowHeight);
             if (item == selectedItem)
             {
-                Widgets.DrawHighlightSelected(row);
+                Widgets.DrawBoxSolid(row, TrainerUi.AccentSurface);
             }
 
-            Widgets.DrawHighlightIfMouseover(row);
+            else if (Mouse.IsOver(row)) Widgets.DrawBoxSolid(row, TrainerUi.Raised);
             Widgets.ThingIcon(new Rect(4f, row.y + 3f, 26f, 26f), item);
             Widgets.LabelEllipses(new Rect(38f, row.y + 3f, row.width - 42f, 26f), item.LabelCap);
             TrainerUi.RegisterTooltip(row, item.defName);
@@ -94,7 +96,7 @@ internal sealed class ItemsPanel
             : materials.FirstOrDefault();
     }
 
-    private void DrawSpawnControls(Rect bounds, Action close)
+    private void DrawSpawnControls(Rect bounds, ActionControls controls, Action close, bool compact)
     {
         ThingDef? item = selectedItem;
         Widgets.LabelEllipses(new Rect(0f, bounds.y, bounds.width, 24f),
@@ -107,10 +109,13 @@ internal sealed class ItemsPanel
         int maxQuantity = item is null ? 0 : ItemSpawn.MaxQuantity(item);
         bool validQuantity = int.TryParse(amount, out int quantity) && quantity >= 1 && quantity <= maxQuantity;
 
-        float buttonX = bounds.width - 155f;
+        float buttonWidth = compact ? bounds.width : 155f;
+        float buttonX = bounds.width - buttonWidth;
+        float buttonY = compact ? y + 38f : y;
+        float materialRight = compact ? bounds.width : buttonX - 12f;
         ThingDef? material = selectedMaterial;
         if (materials.Length > 0 &&
-            Widgets.ButtonText(new Rect(137f, y, buttonX - 149f, 30f), $"Material: {material?.LabelCap}"))
+            TrainerUi.Button(new Rect(137f, y, Math.Max(0f, materialRight - 137f), 30f), $"Material: {material?.LabelCap}"))
         {
             Find.WindowStack.Add(new FloatMenu(materials.Select(option =>
                 new FloatMenuOption(option.LabelCap, () => selectedMaterial = option, option)).ToList()));
@@ -126,7 +131,7 @@ internal sealed class ItemsPanel
             _ => null
         };
         bool canSpawn = item is not null && blocked is null;
-        if (TrainerUi.ActionButton(new Rect(buttonX, y, 155f, 30f), "Choose map cell", SpawnHelp, canSpawn) &&
+        if (controls.Button(ActionIds.SpawnItems, new Rect(buttonX, buttonY, buttonWidth, 30f), "Choose map cell", SpawnHelp, canSpawn) &&
             map is not null && item is not null)
         {
             close();
@@ -136,7 +141,7 @@ internal sealed class ItemsPanel
         if (blocked is not null || canSpawn)
         {
             string itemName = item is null ? "" : material is null ? item.LabelCap : $"{material.LabelCap} {item.label}";
-            Widgets.LabelEllipses(new Rect(0f, y + 38f, bounds.width, 24f),
+            Widgets.LabelEllipses(new Rect(0f, buttonY + 38f, bounds.width, 24f),
                 blocked ?? $"Place {quantity} × {itemName} on or near the selected cell.");
         }
     }

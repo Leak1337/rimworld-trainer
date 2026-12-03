@@ -4,7 +4,7 @@
 
 Extract the ZIP into RimWorld's `Mods` folder, enable **RimWorld Trainer**, and restart the game.
 
-The direct download contains Alpha 1. The source on `main` contains Alpha 7.
+The direct download contains Alpha 1. This source is Alpha 9.
 
 An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load a colony and click **Trainer** in the bottom bar. The game pauses while the menu is open.
 
@@ -25,15 +25,21 @@ An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load
 
 The first alpha was tested on **RimWorld 1.7.5021 rev1365** with **Royalty, Ideology, Biotech, Anomaly, and Odyssey** active together. The test covered item search, custom material selection, multiple-item placement, and saving and reloading a colony after an item spawn.
 
-Alpha 7 builds against the RimWorld 1.7.5021 rev1365 game assemblies. The mod declares no external mod dependencies. The item catalog excludes special items that require extra game data, such as corpses and genepacks.
+Alpha 9 builds against the RimWorld 1.7.5021 rev1365 game assemblies. The mod declares no external mod dependencies. The item catalog excludes special items that require extra game data, such as corpses and genepacks.
 
-## Features in Alpha 7 source
+## Features in Alpha 9 source
 
-The trainer uses a category sidebar for **Items**, **Colonists**, **Research**, and **Construction**. **DLC tools** lists the expansions that are active and have trainer actions. Use **Find a function** to jump to a matching action.
+The trainer opens on **Colony**. The sidebar groups shortcuts under **Quick access**, base-game actions under **Colony tools**, and active expansion panels under **DLC tools**. Use **Find a function** to jump to a matching action.
 
-Press **Pause** to open the trainer. Change this shortcut in RimWorld's keyboard configuration under **Main tabs → Toggle trainer tab**. **All functions** lists every currently available action. Select **Pin** next to one of these actions or a search result to keep a shortcut in **Favorites** across play sessions. A favorite opens its category.
+Press **Pause** to open the trainer. Change this shortcut in RimWorld's keyboard configuration under **Main tabs → Toggle trainer tab**. **All functions** lists trainer actions and names the expansion needed for locked tools. Select **Pin** next to an available action to keep a shortcut in **Favorites** across play sessions. Search results and favorites highlight the matching control or the prerequisite that needs attention.
 
-Hover over an action to see its scope and side effects in English. Use the **Tooltips** checkbox in the upper-right corner to hide or show trainer help. The setting is remembered when you reopen the trainer or restart the game.
+Hover over an action to see its scope and side effects in English. Use **Tooltips on/off** in the upper-right corner to hide or show trainer help. The setting is remembered when you reopen the trainer or restart the game.
+
+### Colony
+
+- **Repair selected buildings** restores the hit points of selected, player-owned buildings. Mechanical breakdowns still require repair.
+- **Recharge batteries** fills player-owned batteries on the current map, including disconnected batteries.
+- **Clean Home area** clears filth inside the Home area. Items and filth outside the area stay in place.
 
 ### Checkpoints
 
@@ -48,6 +54,7 @@ Open **Trainer → Colonists** and choose a free colonist on the current map. If
 - **Heal injuries** removes temporary injuries. Scars, missing body parts, and illnesses remain.
 - **Refill needs** tops up food, rest, recreation, and comfort.
 - **Set level** changes a single enabled skill's base level from 0 to 20 and resets progress toward its next level. The panel shows the effective level separately so aptitude bonuses and penalties remain visible.
+- **Set skill passion** changes the selected enabled skill to no, minor, or major passion while preserving its level and XP.
 
 ### Research and construction
 
