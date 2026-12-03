@@ -96,7 +96,7 @@ internal static class ColonistActions
 
     private static bool VerifyTarget(Pawn pawn, Map map)
     {
-        if (ItemSpawn.CurrentTargetMap == map && IsAvailable(pawn, map))
+        if (TrainerUi.CurrentMap == map && IsAvailable(pawn, map))
         {
             return true;
         }

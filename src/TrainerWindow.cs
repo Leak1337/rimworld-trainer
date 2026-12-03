@@ -6,23 +6,28 @@ namespace RimWorldTrainer;
 
 internal sealed class TrainerWindow : Window
 {
-    private const float RowHeight = 32f;
+    private enum Section { Items, Colonists, Research, Construction }
+
+    private sealed record ActionLink(Section Section, string Name, string Help, string Keywords);
+
+    private static readonly Section[] Sections = Enum.GetValues<Section>();
+    private static readonly ActionLink[] Actions =
+    [
+        new(Section.Items, "Spawn items", ItemsPanel.SpawnHelp, "give equipment resources material quantity"),
+        new(Section.Colonists, "Heal injuries", ColonistPanel.HealHelp, "health wounds treatment"),
+        new(Section.Colonists, "Refill needs", ColonistPanel.NeedsHelp, "hunger food rest recreation comfort"),
+        new(Section.Colonists, "Set skill level", ColonistPanel.SkillHelp, "xp experience aptitude"),
+        new(Section.Research, "Finish current project", ColonyProjectsPanel.ResearchHelp, "unlock technology tech"),
+        new(Section.Construction, "Finish selected plans", ColonyProjectsPanel.ConstructionHelp, "build blueprint frames")
+    ];
+
+    private readonly ItemsPanel items = new();
     private readonly ColonistPanel colonists = new();
-    private bool showColonists;
-
-    private readonly ThingDef[] catalog = DefDatabase<ThingDef>.AllDefsListForReading
-        .Where(ItemSpawn.CanSpawn)
-        .OrderBy(item => item.label, StringComparer.CurrentCultureIgnoreCase)
-        .ThenBy(item => item.defName, StringComparer.Ordinal)
-        .ToArray();
-
-    private string search = "";
-    private string amount = "1";
-    private ThingDef[]? matches;
-    private Vector2 scrollPosition;
-    private ThingDef? selectedItem;
-    private ThingDef? selectedMaterial;
-    private ThingDef[] materials = [];
+    private readonly ColonyProjectsPanel projects = new();
+    private Section activeSection;
+    private string actionQuery = "";
+    private ActionLink[] actionMatches = [];
+    private Vector2 searchScroll;
 
     public TrainerWindow()
     {
@@ -33,148 +38,132 @@ internal sealed class TrainerWindow : Window
         forcePause = true;
     }
 
-    public override Vector2 InitialSize => new(Math.Min(720f, UI.screenWidth), Math.Min(590f, UI.screenHeight));
+    public override Vector2 InitialSize => new(Math.Min(900f, UI.screenWidth), Math.Min(620f, UI.screenHeight));
 
     public override void DoWindowContents(Rect bounds)
     {
-        float width = bounds.width;
-        Widgets.Label(new Rect(0f, 0f, width, 24f), $"RimWorld {VersionControl.CurrentVersionStringWithRev}");
-        Widgets.LabelEllipses(new Rect(0f, 25f, width, 24f), $"Active DLCs: {ActiveExpansions()}");
+        Widgets.LabelEllipses(new Rect(0f, 0f, bounds.width, 22f), $"RimWorld {VersionControl.CurrentVersionStringWithRev}");
+        Widgets.LabelEllipses(new Rect(0f, 23f, bounds.width, 22f), $"Active DLCs: {ActiveExpansions()}");
+        Widgets.DrawLineHorizontal(0f, 50f, bounds.width);
 
-        float tabWidth = (width - 8f) / 2f;
-        if (Widgets.RadioButtonLabeled(new Rect(0f, 56f, tabWidth, 28f), "Items", !showColonists))
+        float navigationWidth = Math.Min(190f, bounds.width * 0.24f);
+        DrawNavigation(new Rect(0f, 62f, navigationWidth, bounds.height - 62f));
+        float contentX = navigationWidth + 18f;
+        Rect content = new(contentX, 62f, bounds.width - contentX, bounds.height - 62f);
+        if (actionQuery.Trim().Length > 0)
         {
-            showColonists = false;
-        }
-
-        if (Widgets.RadioButtonLabeled(new Rect(tabWidth + 8f, 56f, tabWidth, 28f), "Colonists", showColonists))
-        {
-            showColonists = true;
-        }
-
-        Rect panel = new(0f, 96f, width, Math.Max(0f, bounds.height - 96f));
-        if (showColonists)
-        {
-            colonists.Draw(panel);
-        }
-        else
-        {
-            DrawItems(panel);
-        }
-    }
-
-    private void DrawItems(Rect bounds)
-    {
-        float width = bounds.width;
-        Widgets.Label(new Rect(0f, bounds.y + 2f, 58f, 28f), "Search");
-        string query = Widgets.TextField(new Rect(64f, bounds.y, width - 64f, 30f), search, 100);
-        if (matches is null || query != search)
-        {
-            search = query;
-            string term = query.Trim();
-            matches = term.Length == 0 ? catalog : catalog.Where(item =>
-                item.label?.Contains(term, StringComparison.CurrentCultureIgnoreCase) == true ||
-                item.defName.Contains(term, StringComparison.OrdinalIgnoreCase)).ToArray();
-            scrollPosition = Vector2.zero;
-        }
-
-        float footerTop = bounds.yMax - 98f;
-        float catalogTop = bounds.y + 41f;
-        DrawCatalog(new Rect(0f, catalogTop, width, Math.Max(0f, footerTop - catalogTop - 8f)), matches);
-        DrawSpawnControls(new Rect(0f, footerTop, width, 98f));
-    }
-
-    private void DrawCatalog(Rect viewport, ThingDef[] items)
-    {
-        if (items.Length == 0)
-        {
-            Widgets.Label(viewport, "No matching items.");
+            DrawSearchResults(content);
             return;
         }
 
-        float rowWidth = viewport.width - 18f;
-        Widgets.BeginScrollView(viewport, ref scrollPosition, new Rect(0f, 0f, rowWidth, items.Length * RowHeight));
-        int first = Math.Max(0, (int)(scrollPosition.y / RowHeight));
-        int end = Math.Min(items.Length, first + (int)Math.Ceiling(viewport.height / RowHeight) + 1);
-        for (int index = first; index < end; index++)
+        DrawHeading(new Rect(content.x, content.y, content.width, 34f), activeSection.ToString());
+        Rect panel = new(content.x, content.y + 43f, content.width, Math.Max(0f, content.height - 43f));
+        switch (activeSection)
         {
-            ThingDef item = items[index];
-            Rect row = new(0f, index * RowHeight, rowWidth, RowHeight);
-            if (item == selectedItem)
-            {
-                Widgets.DrawHighlightSelected(row);
-            }
+            case Section.Items:
+                // Item-list coordinates are relative to its panel.
+                GUI.BeginGroup(panel);
+                items.Draw(new Rect(0f, 0f, panel.width, panel.height), () => Close());
+                GUI.EndGroup();
+                break;
+            case Section.Colonists:
+                GUI.BeginGroup(panel);
+                colonists.Draw(new Rect(0f, 0f, panel.width, panel.height));
+                GUI.EndGroup();
+                break;
+            case Section.Research:
+                projects.DrawResearch(panel);
+                break;
+            case Section.Construction:
+                projects.DrawConstruction(panel);
+                break;
+        }
+    }
 
-            Widgets.DrawHighlightIfMouseover(row);
-            Widgets.ThingIcon(new Rect(4f, row.y + 3f, 26f, 26f), item);
-            Widgets.LabelEllipses(new Rect(38f, row.y + 3f, row.width - 42f, 26f), item.LabelCap);
-            TooltipHandler.TipRegion(row, item.defName);
-            if (Widgets.ButtonInvisible(row) && item != selectedItem)
+    private void DrawNavigation(Rect bounds)
+    {
+        Widgets.DrawBoxSolid(bounds, new Color(0.13f, 0.15f, 0.17f));
+        Rect field = new(bounds.x + 8f, bounds.y + 28f, bounds.width - 16f, 30f);
+        Widgets.LabelEllipses(new Rect(field.x, bounds.y + 4f, field.width, 24f), "Find a function");
+        string query = Widgets.TextField(field, actionQuery, 64);
+        TooltipHandler.TipRegion(field, "Search trainer functions across all categories, for example heal, skill, or build.");
+        if (query != actionQuery)
+        {
+            actionQuery = query;
+            string[] terms = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            actionMatches = Actions.Where(action => terms.All(term =>
+                $"{action.Name} {action.Section} {action.Keywords}".Contains(term, StringComparison.OrdinalIgnoreCase)))
+                .ToArray();
+            searchScroll = Vector2.zero;
+        }
+
+        for (int i = 0; i < Sections.Length; i++)
+        {
+            Section section = Sections[i];
+            Rect row = new(bounds.x + 6f, field.yMax + 14f + i * 36f, bounds.width - 12f, 34f);
+            bool selected = section == activeSection && string.IsNullOrWhiteSpace(actionQuery);
+            string help = string.Join("\n", Actions.Where(action => action.Section == section).Select(action => action.Name));
+            if (DrawRow(row, section.ToString(), help, selected))
             {
-                Select(item);
+                Navigate(section);
+            }
+        }
+    }
+
+    private void DrawSearchResults(Rect content)
+    {
+        DrawHeading(new Rect(content.x, content.y, content.width, 34f), "Search results");
+        if (actionMatches.Length == 0)
+        {
+            Widgets.Label(new Rect(content.x, content.y + 43f, content.width, 28f), "No matching functions.");
+            return;
+        }
+
+        const float rowHeight = 42f;
+        Rect viewport = new(content.x, content.y + 43f, content.width, Math.Max(0f, content.height - 43f));
+        float width = viewport.width - 18f;
+        Widgets.BeginScrollView(viewport, ref searchScroll, new Rect(0f, 0f, width, rowHeight * actionMatches.Length));
+        for (int i = 0; i < actionMatches.Length; i++)
+        {
+            ActionLink action = actionMatches[i];
+            if (DrawRow(new Rect(0f, i * rowHeight, width, rowHeight - 3f),
+                $"{action.Name}  ·  {action.Section}", action.Help))
+            {
+                Navigate(action.Section);
+                break;
             }
         }
 
         Widgets.EndScrollView();
     }
 
-    private void Select(ThingDef item)
+    private void Navigate(Section section)
     {
-        selectedItem = item;
-        materials = item.MadeFromStuff
-            ? GenStuff.AllowedStuffsFor(item, checkAllowedInStuffGeneration: false)
-                .OrderBy(material => material.label, StringComparer.CurrentCultureIgnoreCase)
-                .ToArray()
-            : [];
-        ThingDef? defaultMaterial = item.MadeFromStuff ? GenStuff.DefaultStuffFor(item) : null;
-        selectedMaterial = defaultMaterial is not null && materials.Contains(defaultMaterial)
-            ? defaultMaterial
-            : materials.FirstOrDefault();
+        activeSection = section;
+        actionQuery = "";
+        GUI.FocusControl(null);
     }
 
-    private void DrawSpawnControls(Rect bounds)
+    private static bool DrawRow(Rect row, string label, string help, bool selected = false)
     {
-        ThingDef? item = selectedItem;
-        Widgets.LabelEllipses(new Rect(0f, bounds.y, bounds.width, 24f),
-            item is null ? "Select an item." : $"Selected: {item.LabelCap}");
-
-        float y = bounds.y + 32f;
-        Widgets.Label(new Rect(0f, y + 3f, 56f, 27f), "Amount");
-        amount = Widgets.TextField(new Rect(60f, y, 65f, 30f), amount, 5);
-        int maxQuantity = item is null ? 0 : ItemSpawn.MaxQuantity(item);
-        bool validQuantity = int.TryParse(amount, out int quantity) && quantity >= 1 && quantity <= maxQuantity;
-
-        float buttonX = bounds.width - 155f;
-        ThingDef? material = selectedMaterial;
-        if (materials.Length > 0 &&
-            Widgets.ButtonText(new Rect(137f, y, buttonX - 149f, 30f), $"Material: {material?.LabelCap}"))
+        if (selected)
         {
-            Find.WindowStack.Add(new FloatMenu(materials.Select(option =>
-                new FloatMenuOption(option.LabelCap, () => selectedMaterial = option, option)).ToList()));
+            Widgets.DrawBoxSolid(row, new Color(0.25f, 0.31f, 0.27f));
+            Widgets.DrawBoxSolid(new Rect(row.x, row.y, 3f, row.height), new Color(0.60f, 0.73f, 0.49f));
         }
 
-        Map? map = ItemSpawn.CurrentTargetMap;
-        string? blocked = item switch
-        {
-            null => null,
-            _ when map is null => "Open a colony map to place items.",
-            _ when !validQuantity => $"Enter an amount between 1 and {maxQuantity}.",
-            { MadeFromStuff: true } when material is null => "This item has no compatible material.",
-            _ => null
-        };
-        bool canSpawn = item is not null && blocked is null;
-        if (Widgets.ButtonText(new Rect(buttonX, y, 155f, 30f), "Choose map cell", active: canSpawn) &&
-            canSpawn && map is not null && item is not null)
-        {
-            Close();
-            ItemSpawn.BeginTargeting(map, item, material, quantity);
-        }
+        Widgets.DrawHighlightIfMouseover(row);
+        Widgets.LabelEllipses(new Rect(row.x + 11f, row.y + (row.height - 24f) / 2f, row.width - 18f, 24f), label);
+        TooltipHandler.TipRegion(row, help);
+        return Widgets.ButtonInvisible(row);
+    }
 
-        if (blocked is not null || canSpawn)
-        {
-            Widgets.LabelEllipses(new Rect(0f, y + 38f, bounds.width, 24f),
-                blocked ?? "Items will be placed on or near the selected cell.");
-        }
+    private static void DrawHeading(Rect rect, string title)
+    {
+        GameFont previous = Text.Font;
+        Text.Font = GameFont.Medium;
+        Widgets.Label(rect, title);
+        Text.Font = previous;
     }
 
     private static string ActiveExpansions()

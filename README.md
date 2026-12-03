@@ -25,13 +25,22 @@ The first alpha was tested on **RimWorld 1.7.5021 rev1365** with **Royalty, Ideo
 
 The mod declares no external mod dependencies. Separate DLC combinations, RimWorld 1.6, and third-party mod packs are still awaiting playtesting. Special items that require extra game data, such as corpses and genepacks, are excluded from the spawn catalog.
 
-## Colonists in the upcoming alpha
+## Upcoming alpha features
+
+The trainer uses a category sidebar for **Items**, **Colonists**, **Research**, and **Construction**. Use **Find a function** to jump to a matching action. Hover over an action to read its explanation in English.
+
+### Colonists
 
 Open **Trainer → Colonists** and choose a free colonist on the current map. If one colonist was selected when you opened the trainer, the panel uses them as the starting target.
 
 - **Heal injuries** removes temporary injuries. Scars, missing body parts, and illnesses remain.
 - **Refill needs** tops up food, rest, recreation, and comfort.
 - **Set level** changes a single enabled skill's base level from 0 to 20 and resets progress toward its next level. The panel shows the effective level separately so aptitude bonuses and penalties remain visible.
+
+### Research and construction
+
+- **Finish current project** completes the active regular research project once its usual requirements are met. Start a project in RimWorld's Research tab, then review and confirm it in the trainer.
+- **Finish selected plans** completes the selected player-owned building blueprints and unfinished frames on the current map. The trainer previews eligible plans and the builder it will use. The site needs suitable terrain, a clear footprint, and an eligible colonist. The action skips remaining work and materials and uses up any materials already delivered.
 
 ## Build from source
 

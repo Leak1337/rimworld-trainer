@@ -1,5 +1,4 @@
 using RimWorld;
-using RimWorld.Planet;
 using Verse;
 
 namespace RimWorldTrainer;
@@ -26,8 +25,6 @@ internal static class ItemSpawn
     public static int MaxQuantity(ThingDef item) =>
         (int)Math.Min(MaxItems, (long)item.stackLimit * MaxStacks);
 
-    public static Map? CurrentTargetMap => WorldRendererUtility.WorldRendered ? null : Find.CurrentMap;
-
     public static void BeginTargeting(Map map, ThingDef item, ThingDef? material, int quantity)
     {
         Messages.Message("Click a map cell to place the items nearby.", MessageTypeDefOf.NeutralEvent, false);
@@ -38,7 +35,7 @@ internal static class ItemSpawn
 
     private static void Place(Map map, LocalTargetInfo target, ThingDef item, ThingDef? material, int quantity)
     {
-        if (CurrentTargetMap != map || !Find.Maps.Contains(map) || !target.IsValid || !target.Cell.InBounds(map))
+        if (TrainerUi.CurrentMap != map || !Find.Maps.Contains(map) || !target.IsValid || !target.Cell.InBounds(map))
         {
             Messages.Message("The original map or target cell is no longer available.",
                 MessageTypeDefOf.RejectInput, false);

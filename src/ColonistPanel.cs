@@ -6,6 +6,11 @@ namespace RimWorldTrainer;
 
 internal sealed class ColonistPanel
 {
+    public const string HealHelp = "Heals temporary injuries on this colonist. Scars, missing body parts, and illnesses remain.";
+    public const string NeedsHelp = "Tops up food, rest, recreation, and comfort for this colonist.";
+    public const string SkillHelp =
+        "Sets the chosen skill's base level from 0 to 20 and resets progress toward the next level. Aptitudes still apply.";
+
     private Pawn? selectedPawn;
     private SkillDef? selectedSkill;
     private string levelText = "";
@@ -13,7 +18,7 @@ internal sealed class ColonistPanel
 
     public void Draw(Rect panel)
     {
-        Map? map = ItemSpawn.CurrentTargetMap;
+        Map? map = TrainerUi.CurrentMap;
         if (map is null)
         {
             Widgets.Label(new Rect(0f, panel.y, panel.width, 28f), "Open a colony map to use these actions.");
@@ -46,7 +51,8 @@ internal sealed class ColonistPanel
     private void DrawPawnPicker(Rect panel, Map map)
     {
         string selected = selectedPawn is { } pawn ? $"Colonist: {pawn.LabelShortCap}" : "Choose colonist";
-        if (!Widgets.ButtonText(new Rect(0f, panel.y, panel.width, 32f), selected))
+        if (!TrainerUi.ActionButton(new Rect(0f, panel.y, panel.width, 32f), selected,
+                "Choose which free colonist on the current map receives these actions."))
         {
             return;
         }
@@ -77,14 +83,12 @@ internal sealed class ColonistPanel
         float width = (panel.width - 12f) / 2f;
         int injuries = ColonistActions.HealableInjuryCount(pawn);
         int needs = ColonistActions.RefillableNeedCount(pawn);
-        if (Widgets.ButtonText(new Rect(0f, y, width, 32f), $"Heal injuries ({injuries})", active: injuries > 0) &&
-            injuries > 0)
+        if (TrainerUi.ActionButton(new Rect(0f, y, width, 32f), $"Heal injuries ({injuries})", HealHelp, injuries > 0))
         {
             ColonistActions.HealInjuries(pawn, map);
         }
 
-        if (Widgets.ButtonText(new Rect(width + 12f, y, width, 32f), $"Refill needs ({needs})", active: needs > 0) &&
-            needs > 0)
+        if (TrainerUi.ActionButton(new Rect(width + 12f, y, width, 32f), $"Refill needs ({needs})", NeedsHelp, needs > 0))
         {
             ColonistActions.RefillNeeds(pawn, map);
         }
@@ -98,7 +102,8 @@ internal sealed class ColonistPanel
         float y = panel.y + 133f;
         SkillRecord? skill = selectedSkill is { } def ? pawn.skills?.GetSkill(def) : null;
         string selection = skill is null ? "Choose skill" : (string)skill.def.LabelCap;
-        if (Widgets.ButtonText(new Rect(0f, y, panel.width, 32f), selection))
+        if (TrainerUi.ActionButton(new Rect(0f, y, panel.width, 32f), selection,
+                "Choose one enabled skill to edit for this colonist."))
         {
             var choices = (pawn.skills?.skills ?? [])
                 .OrderBy(record => record.def.label, StringComparer.CurrentCultureIgnoreCase)
@@ -124,11 +129,12 @@ internal sealed class ColonistPanel
         }
 
         Widgets.Label(new Rect(0f, y + 45f, 94f, 28f), "Base level");
-        levelText = Widgets.TextField(new Rect(96f, y + 43f, 66f, 31f), levelText, 3);
+        Rect levelField = new(96f, y + 43f, 66f, 31f);
+        levelText = Widgets.TextField(levelField, levelText, 3);
+        TooltipHandler.TipRegion(levelField, "Enter a whole number from 0 to 20.");
         bool validLevel = int.TryParse(levelText, out int level) && level is >= SkillRecord.MinLevel and <= SkillRecord.MaxLevel;
         bool canApply = validLevel && !skill.TotallyDisabled && skill.GetLevel(false) != level;
-        if (Widgets.ButtonText(new Rect(panel.width - 138f, y + 43f, 138f, 31f), "Set level", active: canApply) &&
-            canApply)
+        if (TrainerUi.ActionButton(new Rect(panel.width - 138f, y + 43f, 138f, 31f), "Set level", SkillHelp, canApply))
         {
             ColonistActions.SetSkillLevel(pawn, map, skill.def, level);
         }
