@@ -7,7 +7,7 @@ namespace RimWorldTrainer;
 internal sealed partial class DashboardPanel
 {
     private readonly Action<Pawn> editColonist;
-    private readonly Action openSpawn;
+    private readonly Action<string> openAction;
     private readonly Action<DashboardCard> drawFavorites;
     private int rosterPage;
     private int stockPage;
@@ -18,7 +18,8 @@ internal sealed partial class DashboardPanel
 
     partial void AddWidgets()
     {
-        Add(new("stock", "Resource monitor", DrawStock, Rows: 8, Wide: true, Configure: ConfigureStock));
+        Add(new("stock", "Resource monitor", DrawStock, Rows: 8, Wide: true, Configure: ConfigureStock,
+            Shortcuts: [new(ActionIds.SpawnItems, "Spawn items")]));
         AddExtraWidgets();
     }
 
@@ -65,7 +66,7 @@ internal sealed partial class DashboardPanel
         var project = manager.GetProject();
         Action[] left =
         [
-            openSpawn,
+            () => openAction(ActionIds.SpawnItems),
             () => ColonistActions.HealInjuries(pawn!, map!),
             () => WithTargets(ColonyPanel.RepairTargets(map!), targets => ColonyPanel.ConfirmRepair(map!, targets)),
             () => WithTargets(ColonyPanel.CleanTargets(map!), targets => ColonyPanel.ConfirmClean(map!, targets))
@@ -244,7 +245,7 @@ internal sealed partial class DashboardPanel
                 value, color, font, TextAnchor.MiddleRight);
     }
 
-    private void ConfigureStock(DashboardTile tile) => Find.WindowStack.Add(new FloatMenu(
+    private void ConfigureStock(DashboardTile tile) => TrainerUi.OpenMenu(
     [
         new("Set minimum for a resource…", ChooseMinimumStock),
         new($"Automatic reserve  ·  {tile.ReserveDays} days", () => Find.WindowStack.Add(new DashboardNumberDialog(
@@ -253,7 +254,7 @@ internal sealed partial class DashboardPanel
                 Change(() => tile.ReserveDays = value);
                 OnEnter();
             })))
-    ]));
+    ]);
 
     private static string FormatStock(StockRow row)
     {
@@ -269,7 +270,7 @@ internal sealed partial class DashboardPanel
     private void ChooseMinimumStock()
     {
         var defs = DefDatabase<ThingDef>.AllDefsListForReading.Where(def => def.CountAsResource)
-            .OrderBy(def => def.label).Select(def => new FloatMenuOption(
+            .OrderBy(def => def.label).Select(def => new TrainerMenuOption(
                 $"{def.LabelCap}  ·  {layout.MinimumStock.GetValueOrDefault(def.defName):N0}",
                 () => Find.WindowStack.Add(new DashboardNumberDialog($"Minimum stock for {def.LabelCap}",
                     layout.MinimumStock.GetValueOrDefault(def.defName), 0, int.MaxValue, value =>
@@ -279,7 +280,7 @@ internal sealed partial class DashboardPanel
                         SaveLayout();
                         OnEnter();
                     })))).ToList();
-        if (defs.Count > 0) Find.WindowStack.Add(new FloatMenu(defs));
+        TrainerUi.OpenMenu(defs);
     }
 
     private static void DrawPageControls(Rect row, int total, int perPage, ref int page)
@@ -323,14 +324,15 @@ internal sealed class DashboardNumberDialog : Window
         absorbInputAroundWindow = true;
     }
 
-    public override Vector2 InitialSize => new(400f, 151f);
+    public override Vector2 InitialSize => TrainerUi.FormSize;
 
     public override void DoWindowContents(Rect bounds)
     {
-        TrainerUi.TextAt(new Rect(0f, 0f, bounds.width - 25f, 29f), label, TrainerUi.Ink);
-        input = TrainerUi.TextField(new Rect(0f, 39f, bounds.width - 92f, TrainerUi.ControlHeight), input, 10);
+        input = TrainerUi.DrawFormField(bounds, label, input, 10, out Rect submit);
         bool valid = int.TryParse(input, out int value) && value >= min && value <= max;
-        if (!TrainerUi.Button(new Rect(bounds.width - 82f, 39f, 82f, TrainerUi.ControlHeight), "Save", valid, true)) return;
+        TrainerUi.StatusLine(new Rect(bounds.x, submit.yMax + 3f, bounds.width, 22f), $"{min:N0} – {max:N0}",
+            warning: !valid, font: GameFont.Tiny);
+        if (!TrainerUi.Button(submit, "Save", valid, primary: true)) return;
         save(value);
         Close();
     }

@@ -77,7 +77,7 @@ internal sealed class ColonistPanel
     {
         Rect card = new(panel.x, panel.y + 41f, panel.width, 105f);
         TrainerUi.DrawCard(card);
-        Rect area = card.ContractedBy(10f);
+        Rect area = card.ContractedBy(TrainerUi.Padding);
         TrainerUi.GroupHeading(new Rect(area.x, area.y, area.width, 20f), "Health and needs");
         float y = area.y + 28f;
         float width = (area.width - 10f) / 2f;
@@ -112,11 +112,11 @@ internal sealed class ColonistPanel
             controls.Highlight(ActionIds.SetPassion, picker);
         }
 
-        if (TrainerUi.Button(picker, selection))
+        if (TrainerUi.MenuButton(picker, selection))
         {
             var choices = (pawn.skills?.skills ?? [])
                 .OrderBy(record => record.def.label, StringComparer.CurrentCultureIgnoreCase)
-                .Select(record => new FloatMenuOption(
+                .Select(record => new TrainerMenuOption(
                     record.TotallyDisabled ? $"{record.def.LabelCap} (disabled)" : $"{record.def.LabelCap} — {record.GetLevel(false)}",
                     record.TotallyDisabled ? null : () =>
                     {
@@ -127,10 +127,10 @@ internal sealed class ColonistPanel
                 .ToList();
             if (choices.Count == 0)
             {
-                choices.Add(new FloatMenuOption("This colonist has no skills.", null));
+                choices.Add(new TrainerMenuOption("This colonist has no skills.", null));
             }
 
-            Find.WindowStack.Add(new FloatMenu(choices));
+            TrainerUi.OpenMenu(choices);
         }
 
         if (skill is null)
@@ -158,7 +158,8 @@ internal sealed class ColonistPanel
             : level == baseLevel ? "This level is already set."
             : "Progress toward the next level will reset.";
         string detail = $"Base: {baseLevel}   Effective: {skill.Level}   ·   {status}";
-        Widgets.LabelEllipses(new Rect(0f, y + 82f, panel.width, 27f), detail);
+        TrainerUi.StatusLine(new Rect(panel.x, y + 82f, panel.width, 27f), detail,
+            warning: skill.TotallyDisabled || !validLevel);
 
         DrawPassion(new Rect(0f, y + 122f, panel.width, 34f), pawn, map, skill, controls);
     }
@@ -172,12 +173,12 @@ internal sealed class ColonistPanel
 
         SkillDef def = skill.def;
         Passion previous = skill.passion;
-        var choices = Passions.Select(passion => new FloatMenuOption(
+        var choices = Passions.Select(passion => new TrainerMenuOption(
             passion == previous ? $"{passion} (current)" : passion.ToString(),
             passion == previous ? null : () =>
                 TrainerUi.ConfirmChange(
                     $"Change {pawn.LabelShortCap}'s {def.LabelCap} passion from {previous} to {passion}?",
                     () => ColonistActions.SetSkillPassion(pawn, map, def, passion)))).ToList();
-        Find.WindowStack.Add(new FloatMenu(choices));
+        TrainerUi.OpenMenu(choices);
     }
 }

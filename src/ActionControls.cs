@@ -3,6 +3,8 @@ using Verse;
 
 namespace RimWorldTrainer;
 
+internal sealed record TrainerAction(string Id, string Name, string Help, string Keywords);
+
 internal static class ActionIds
 {
     public const string SpawnItems = "spawn-items";
@@ -17,17 +19,25 @@ internal static class ActionIds
     public const string FinishResearch = "finish-research";
     public const string FinishConstruction = "finish-construction";
     public const string SaveCheckpoint = "save-checkpoint";
+    public const string RoyalTitleProgress = "royal-title-progress";
     public const string GrantHonor = "grant-honor";
     public const string RefillPsyfocus = "refill-psyfocus";
     public const string RestoreCertainty = "restore-certainty";
+    public const string ReformProgress = "ideology-reform-progress";
     public const string FillDevelopment = "fill-development";
+    public const string MechControlGroups = "mech-control-groups";
     public const string GrantBandwidth = "grant-bandwidth";
     public const string AddXenogene = "add-xenogene";
     public const string RemoveXenogene = "remove-xenogene";
+    public const string AnomalyProjects = "anomaly-projects";
     public const string BasicResearch = "basic-anomaly-research";
     public const string AdvancedResearch = "advanced-anomaly-research";
     public const string RefillGravship = "refill-gravship";
     public const string GravshipStatus = "gravship-launch-status";
+    public const string KillEnemies = "combat-kill-enemies";
+    public const string CaptureEnemies = "combat-capture";
+    public const string SetWeather = "world-weather";
+    public const string SetTemperature = "world-temperature";
 }
 
 internal sealed class ActionControls
@@ -50,11 +60,12 @@ internal sealed class ActionControls
         revealRect = null;
     }
 
-    public bool Button(string actionId, Rect rect, string label, string help, bool enabled = true, bool primary = false)
+    public bool Button(string actionId, Rect rect, string label, string help,
+        bool enabled = true, bool primary = false, bool destructive = false)
     {
         Highlight(actionId, rect);
         TrainerUi.RegisterTooltip(rect, help);
-        return TrainerUi.Button(rect, label, active: enabled, primary: primary || IsSelected(actionId));
+        return TrainerUi.Button(rect, label, active: enabled, primary: primary || IsSelected(actionId), destructive: destructive);
     }
 
     public void Highlight(string actionId, Rect rect)

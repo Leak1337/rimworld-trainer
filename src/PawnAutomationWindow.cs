@@ -40,7 +40,7 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
         }
 
         Pawn[] available = targets.Where(pawn => ColonistActions.IsAvailable(pawn, map)).ToArray();
-        TrainerUi.TextAt(new Rect(0f, 0f, bounds.width - 30f, 30f), "Automation rules", TrainerUi.Ink, GameFont.Medium);
+        TrainerUi.WindowTitle(new Rect(0f, 0f, bounds.width - 30f, 30f), "Automation rules");
         TrainerUi.TextAt(new Rect(0f, 35f, bounds.width, 25f),
             $"{targets[0].LabelShortCap} · {rules.Length} rules · {available.Length} selected", TrainerUi.TextMuted);
         TrainerUi.Rule(0f, 62f, bounds.width);
@@ -73,7 +73,7 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
     {
         const float row = 33f;
         float height = row * rules.Length;
-        float width = area.width - (height > area.height ? 18f : 0f);
+        float width = TrainerUi.ScrollContentWidth(area, height);
         Widgets.BeginScrollView(area, ref scroll, new Rect(0, 0, width, height));
         for (int i = 0; i < rules.Length; i++)
         {
@@ -113,26 +113,26 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
 
     private void DrawTrigger(float x, float y, float width, Pawn[] available)
     {
-        if (TrainerUi.Button(new Rect(x, y, width, 30f), PawnAutomation.TriggerLabel(trigger)))
+        if (TrainerUi.MenuButton(new Rect(x, y, width, 30f), PawnAutomation.TriggerLabel(trigger)))
         {
             PawnEditorWindow.Menu(Enum.GetValues<PawnRuleTrigger>().Select<PawnRuleTrigger, (string, Action?)>(
                 value => (PawnAutomation.TriggerLabel(value), () => trigger = value)));
         }
         if (!PawnAutomation.NeedsTrigger(trigger)) return;
-        if (TrainerUi.Button(new Rect(x, y + 38f, width - 58f, 29f), NeedName(triggerNeed)))
+        if (TrainerUi.MenuButton(new Rect(x, y + 38f, width - 58f, 29f), NeedName(triggerNeed)))
             PickNeed(available, value => triggerNeed = value);
         threshold = TrainerUi.TextField(new Rect(x + width - 52f, y + 38f, 52f, 29f), threshold, 3);
     }
 
     private void DrawAction(float x, float y, float width, Pawn[] available)
     {
-        if (TrainerUi.Button(new Rect(x, y, width, 30f), PawnAutomation.ActionLabel(action)))
+        if (TrainerUi.MenuButton(new Rect(x, y, width, 30f), PawnAutomation.ActionLabel(action)))
         {
             PawnEditorWindow.Menu(Enum.GetValues<PawnRuleAction>()
                 .Where(value => value != PawnRuleAction.ReduceNeuralHeat || ModsConfig.RoyaltyActive)
                 .Select<PawnRuleAction, (string, Action?)>(value => (PawnAutomation.ActionLabel(value), () => action = value)));
         }
-        if (action == PawnRuleAction.RefillNeed && TrainerUi.Button(new Rect(x, y + 38f, width, 29f), NeedName(actionNeed)))
+        if (action == PawnRuleAction.RefillNeed && TrainerUi.MenuButton(new Rect(x, y + 38f, width, 29f), NeedName(actionNeed)))
             PickNeed(available, value => actionNeed = value);
     }
 
@@ -156,7 +156,7 @@ internal sealed class PawnAutomationWindow(Map map, Pawn[] targets, Action<strin
             rules[selected] = pending;
             dirty = true;
         }
-        if (TrainerUi.Button(new Rect((button + 8f) * 2f, y, button, 30f), "Delete rule", selected >= 0))
+        if (TrainerUi.Button(new Rect((button + 8f) * 2f, y, button, 30f), "Delete rule", selected >= 0, destructive: true))
         {
             rules = rules.Where((_, index) => index != selected).ToArray();
             selected = -1;

@@ -17,14 +17,13 @@ internal static class Checkpoints
 
         Rect card = new(panel.x, panel.y, panel.width, 139f);
         TrainerUi.DrawCard(card);
-        Rect area = card.ContractedBy(14f);
-        TrainerUi.TextAt(new Rect(area.x, area.y, area.width, 30f), "Colony backup", TrainerUi.Ink, GameFont.Medium);
+        Rect area = card.ContractedBy(TrainerUi.Padding);
+        TrainerUi.GroupHeading(new Rect(area.x, area.y, area.width, 25f), "Colony backup");
         Rect status = new(area.x, area.y + 35f, area.width, 26f);
         string message = blocked ?? "Restore this copy from RimWorld’s Load game menu.";
-        TrainerUi.TextAt(status, message, blocked is null ? TrainerUi.TextMuted : TrainerUi.TextWarning);
-        TrainerUi.RegisterTooltip(status, message);
+        TrainerUi.StatusLine(status, message, warning: blocked is not null);
         float width = Math.Min(224f, area.width);
-        Rect button = new(area.xMax - width, area.yMax - 34f, width, 34f);
+        Rect button = new(area.xMax - width, area.yMax - TrainerUi.ControlHeight, width, TrainerUi.ControlHeight);
         bool clicked = controls.Button(ActionIds.SaveCheckpoint, button, ActionName, Help, blocked is null, primary: true);
         if (blocked is not null) controls.Highlight(ActionIds.SaveCheckpoint, status);
         if (clicked) ConfirmSave();

@@ -47,10 +47,10 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
         selected.RemoveAll(pawn => !roster.Contains(pawn));
         float rosterWidth = Math.Min(195f, bounds.width * 0.30f);
         DrawRoster(new Rect(bounds.x, bounds.y, rosterWidth, bounds.height), roster);
-        float bodyX = bounds.x + rosterWidth + 14f;
+        float bodyX = bounds.x + rosterWidth + TrainerUi.Gap;
         Rect body = new(bodyX, bounds.y, bounds.xMax - bodyX, bounds.height);
         Pawn? pawn = selected.FirstOrDefault();
-        TrainerUi.TextAt(new Rect(body.x, body.y, body.width - 156f, 30f), "Colonist editor", TrainerUi.Ink, GameFont.Medium);
+        TrainerUi.WindowTitle(new Rect(body.x, body.y, body.width - 156f, 30f), "Colonist editor");
         Rect liveToggle = new(body.xMax - 141f, body.y, 108f, 27f);
         if (TrainerUi.Button(liveToggle, live ? "Live updates" : "Paused", primary: live))
         {
@@ -95,7 +95,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
 
         Rect viewport = new(area.x, area.y + 73f, area.width, area.height - 73f);
         float contentHeight = roster.Length * 32f;
-        float contentWidth = viewport.width - (contentHeight > viewport.height ? 18f : 0f);
+        float contentWidth = TrainerUi.ScrollContentWidth(viewport, contentHeight);
         rosterScroll.y = Mathf.Clamp(rosterScroll.y, 0f, Math.Max(0f, contentHeight - viewport.height));
         Widgets.BeginScrollView(viewport, ref rosterScroll, new Rect(0f, 0f, contentWidth, contentHeight));
         int first = Math.Max(0, (int)(rosterScroll.y / 32f));
@@ -133,7 +133,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
         }
         if (TrainerUi.Button(Button(1, 0), "Paste", copied is not null && pawn is not null) && copied is { } template)
             ApplyTemplate(profiles, template);
-        if (TrainerUi.Button(Button(2, 0), "Templates / JSON"))
+        if (TrainerUi.MenuButton(Button(2, 0), "Templates / JSON"))
             Menu([
                 ("Save template to file", pawn is null ? null : () => Export(profiles.Capture(pawn), true)),
                 ("Import template from file", pawn is null ? null : () => Import(profiles, true)),
@@ -147,13 +147,13 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
 
         if (TrainerUi.Button(Button(0, 1), "Undo", profiles.CanUndo)) ReportCount(profiles.Undo(), "Undid");
         if (TrainerUi.Button(Button(1, 1), "Redo", profiles.CanRedo)) ReportCount(profiles.Redo(), "Redid");
-        if (TrainerUi.Button(Button(2, 1), "Reset profile", pawn is not null))
+        if (TrainerUi.Button(Button(2, 1), "Reset profile", pawn is not null, destructive: true))
         {
             Pawn[] targets = selected.ToArray();
             TrainerUi.ConfirmChange($"Reset tracked edits and rules for {targets.Length} colonist(s)?",
-                () => ReportCount(profiles.Reset(targets), "Reset"));
+                () => ReportCount(profiles.Reset(targets), "Reset"), destructive: true);
         }
-        if (TrainerUi.Button(Button(3, 1), "Duplicate", pawn is not null) && pawn is not null)
+        if (TrainerUi.MenuButton(Button(3, 1), "Duplicate", pawn is not null) && pawn is not null)
         {
             Pawn source = pawn;
             void ConfirmDuplicate(bool includeRelationships)
@@ -192,7 +192,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
         if (!groups.Contains(group)) group = "Identity";
         float filtersY = compact ? 123f : 146f;
         float categoryWidth = Math.Min(158f, body.width * 0.34f);
-        if (TrainerUi.Button(new Rect(x, filtersY, categoryWidth, 29f), $"{group}  ▾"))
+        if (TrainerUi.MenuButton(new Rect(x, filtersY, categoryWidth, 29f), group))
             Menu(groups.Select<string, (string Label, Action? Action)>(name => (name, () => { group = name; query = ""; rowScroll = Vector2.zero; SelectField(null); })));
         var tools = PawnExtraActions.For(group, map, pawn, selected.ToArray(), message => result = message).ToArray();
         float toolsWidth = tools.Length > 0 ? Math.Min(126f, body.width * 0.25f) : 0f;
@@ -207,7 +207,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
             rowScroll = Vector2.zero;
         }
 
-        if (tools.Length > 0 && TrainerUi.Button(new Rect(body.xMax - toolsWidth, filtersY, toolsWidth, 29f), "Actions  ▾"))
+        if (tools.Length > 0 && TrainerUi.MenuButton(new Rect(body.xMax - toolsWidth, filtersY, toolsWidth, 29f), "Actions"))
             Menu(tools);
 
         PawnField[] visible = fields.Where(field => field.Group == group && field.Key != PawnAutomation.Key &&
@@ -228,7 +228,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
     {
         const float row = 33f;
         float height = visible.Length * row;
-        float width = viewport.width - (height > viewport.height ? 18f : 0f);
+        float width = TrainerUi.ScrollContentWidth(viewport, height);
         if (visible.Length == 0)
         {
             TrainerUi.TextAt(new Rect(viewport.x + 8f, viewport.y, viewport.width - 16f, 33f),
@@ -402,7 +402,7 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
     }
 
     internal static void Menu(IEnumerable<(string Label, Action? Action)> entries) =>
-        Find.WindowStack.Add(new FloatMenu(entries.Select(entry => new FloatMenuOption(entry.Label, entry.Action)).ToList()));
+        TrainerUi.OpenMenu(entries.Select(entry => new TrainerMenuOption(entry.Label, entry.Action)).ToList());
 }
 
 internal sealed class PawnOptionWindow(string title, IReadOnlyList<PawnChoice> choices, Action<string> select) : Window(TrainerUi.WindowDrawing)
@@ -434,7 +434,7 @@ internal sealed class PawnOptionWindow(string title, IReadOnlyList<PawnChoice> c
             return;
         }
         float height = matches.Length * 31f;
-        float width = viewport.width - (height > viewport.height ? 18f : 0f);
+        float width = TrainerUi.ScrollContentWidth(viewport, height);
         Widgets.BeginScrollView(viewport, ref scroll, new Rect(0f, 0f, width, height));
         int start = Math.Clamp((int)(scroll.y / 31f), 0, matches.Length);
         int end = Math.Min(matches.Length, start + (int)(viewport.height / 31f) + 2);
@@ -476,7 +476,7 @@ internal sealed class PawnSpawnerWindow(Map map, Pawn? anchor, Action<Pawn> spaw
         age = TrainerUi.TextField(new Rect(207f, 38f, bounds.width - 207f, 29f), age, 3);
         TrainerUi.TextAt(new Rect(0f, 73f, 203f, 30f), "Minimum enabled skill level", TrainerUi.TextMuted);
         minimum = TrainerUi.TextField(new Rect(207f, 73f, bounds.width - 207f, 29f), minimum, 2);
-        if (TrainerUi.Button(new Rect(0f, 108f, bounds.width, 30f), $"Gender: {gender?.ToString() ?? "Random"}"))
+        if (TrainerUi.MenuButton(new Rect(0f, 108f, bounds.width, 30f), $"Gender: {gender?.ToString() ?? "Random"}"))
             PawnEditorWindow.Menu([
                 ("Random", () => gender = null), ("Male", () => gender = Gender.Male), ("Female", () => gender = Gender.Female)
             ]);

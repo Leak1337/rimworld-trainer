@@ -11,12 +11,32 @@ internal sealed class AnomalyPanel
     public const string ResearchHelp =
         "Adds the remaining entity knowledge to the active project in this tier. Normal research requirements apply.";
 
+    private const float ActiveCardHeight = 113f;
+    private AnomalyProjectOverview? overview;
+
+    public static float Height(float width) => AnomalyProjectOverview.Height(width) + TrainerUi.Gap + ActiveHeight(width);
+
+    private static float ActiveHeight(float width) =>
+        TrainerUi.GridColumns(width, 238f) == 2 ? ActiveCardHeight : 2f * ActiveCardHeight + TrainerUi.Gap;
+
     public void Draw(Rect panel, ActionControls controls)
     {
-        ResearchManager manager = Find.ResearchManager;
-        DrawProject(new Rect(panel.x, panel.y, panel.width, 113f), controls,
+        if (Current.Game is null || Find.ResearchManager is not { } manager)
+        {
+            controls.HighlightPrerequisite(TrainerUi.StatusCard(panel, "Load a colony to browse Anomaly research."));
+            return;
+        }
+
+        float activeHeight = ActiveHeight(panel.width);
+        Rect catalog = new(panel.x, panel.y, panel.width, panel.height - activeHeight - TrainerUi.Gap);
+        (overview ??= new AnomalyProjectOverview()).Draw(catalog, controls, manager);
+        float activeY = catalog.yMax + TrainerUi.Gap;
+        bool split = activeHeight == ActiveCardHeight;
+        float activeWidth = split ? (panel.width - TrainerUi.Gap) / 2f : panel.width;
+        DrawProject(new Rect(panel.x, activeY, activeWidth, ActiveCardHeight), controls,
             manager, KnowledgeCategoryDefOf.Basic, ActionIds.BasicResearch, BasicAction);
-        DrawProject(new Rect(panel.x, panel.y + 125f, panel.width, 113f), controls,
+        DrawProject(new Rect(split ? panel.xMax - activeWidth : panel.x,
+                split ? activeY : activeY + ActiveCardHeight + TrainerUi.Gap, activeWidth, ActiveCardHeight), controls,
             manager, KnowledgeCategoryDefOf.Advanced, ActionIds.AdvancedResearch, AdvancedAction);
     }
 
@@ -32,13 +52,13 @@ internal sealed class AnomalyPanel
             : !ready ? $"{project.LabelCap}  ·  Research requirements unmet"
             : $"{project.LabelCap}  ·  Knowledge: {progress:0.##}/{project.Cost:0.##}";
         TrainerUi.DrawCard(panel);
-        Rect area = panel.ContractedBy(12f);
+        Rect area = panel.ContractedBy(TrainerUi.Padding);
         TrainerUi.GroupHeading(new Rect(area.x, area.y, area.width, 22f), category.LabelCap);
         Rect label = new(area.x, area.y + 28f, area.width, 24f);
-        TrainerUi.TextAt(label, status, TrainerUi.TextMuted);
-        TrainerUi.RegisterTooltip(label, status);
+        TrainerUi.StatusLine(label, status, warning: !ready && project?.IsFinished != true);
         float width = Math.Min(224f, area.width);
-        if (controls.Button(actionId, new Rect(area.xMax - width, area.yMax - 29f, width, 29f), action, ResearchHelp, ready)
+        if (controls.Button(actionId, new Rect(area.xMax - width, area.yMax - TrainerUi.ControlHeight, width, TrainerUi.ControlHeight),
+                action, ResearchHelp, ready)
             && project is not null)
         {
             TrainerUi.ConfirmChange(

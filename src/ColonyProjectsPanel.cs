@@ -20,19 +20,20 @@ internal sealed class ColonyProjectsPanel
         bool ready = project is { CanStartNow: true };
         Rect card = new(panel.x, panel.y, panel.width, 153f);
         TrainerUi.DrawCard(card);
-        Rect area = card.ContractedBy(14f);
-        TrainerUi.TextAt(new Rect(area.x, area.y, area.width, 30f),
-            project?.LabelCap.ToString() ?? "No project selected", TrainerUi.Ink, GameFont.Medium);
+        Rect area = card.ContractedBy(TrainerUi.Padding);
+        TrainerUi.GroupHeading(new Rect(area.x, area.y, area.width, 25f),
+            project?.LabelCap.ToString() ?? "No project selected");
         string status = project is null ? "Select a project in RimWorld’s Research tab." : project.IsFinished
             ? "Research complete." : !ready ? "Research prerequisites are unmet."
             : $"{project.ProgressPercent:P0} complete";
         Rect summary = new(area.x, area.y + 33f, area.width, 24f);
-        TrainerUi.TextAt(summary, status, ready ? TrainerUi.TextMuted : TrainerUi.TextWarning);
+        TrainerUi.StatusLine(summary, status, warning: !ready && project?.IsFinished != true);
         if (!ready) controls.Highlight(ActionIds.FinishResearch, summary);
         if (project is not null)
             TrainerUi.Meter(new Rect(area.x, area.y + 60f, area.width, 6f), project.ProgressPercent, TrainerUi.Accent);
         float buttonWidth = Math.Min(224f, area.width);
-        if (controls.Button(ActionIds.FinishResearch, new Rect(area.xMax - buttonWidth, area.yMax - 34f, buttonWidth, 34f),
+        if (controls.Button(ActionIds.FinishResearch, new Rect(area.xMax - buttonWidth, area.yMax - TrainerUi.ControlHeight,
+                buttonWidth, TrainerUi.ControlHeight),
                 "Finish current project", ResearchHelp, ready, primary: true) && manager is not null && project is not null)
         {
             ConfirmResearch(manager, project);
@@ -65,13 +66,13 @@ internal sealed class ColonyProjectsPanel
             : $"{ready.Length} of {plans.Length} ready  ·  Builder: {builder.LabelShortCap}";
         Rect card = new(panel.x, panel.y, panel.width, 94f);
         TrainerUi.DrawCard(card);
-        Rect area = card.ContractedBy(12f);
+        Rect area = card.ContractedBy(TrainerUi.Padding);
         Rect summary = new(area.x, area.y, area.width, 28f);
-        TrainerUi.TextAt(summary, status, ready.Length == 0 ? TrainerUi.TextWarning : TrainerUi.Ink);
-        TrainerUi.RegisterTooltip(summary, status);
+        TrainerUi.StatusLine(summary, status, warning: ready.Length == 0);
         if (ready.Length == 0) controls.Highlight(ActionIds.FinishConstruction, summary);
         float buttonWidth = Math.Min(224f, area.width);
-        if (controls.Button(ActionIds.FinishConstruction, new Rect(area.xMax - buttonWidth, area.yMax - 33f, buttonWidth, 33f),
+        if (controls.Button(ActionIds.FinishConstruction, new Rect(area.xMax - buttonWidth, area.yMax - TrainerUi.ControlHeight,
+                buttonWidth, TrainerUi.ControlHeight),
                 "Finish selected plans", ConstructionHelp, ready.Length > 0, primary: true) && builder is not null)
         {
             ConfirmConstruction(map, builder, ready, plans.Length);
@@ -81,7 +82,7 @@ internal sealed class ColonyProjectsPanel
 
         const float rowHeight = 30f;
         Rect list = new(panel.x, panel.y + 132f, panel.width, Math.Max(0f, panel.height - 132f));
-        float width = list.width - (rowHeight * plans.Length > list.height ? 18f : 0f);
+        float width = TrainerUi.ScrollContentWidth(list, rowHeight * plans.Length);
         DrawColumns(new Rect(list.x, list.y - 27f, width, 24f), "Plan", "Status", heading: true);
         TrainerUi.Rule(list.x, list.y - 2f, width);
         Widgets.BeginScrollView(list, ref constructionScroll, new Rect(0f, 0f, width, plans.Length * rowHeight));

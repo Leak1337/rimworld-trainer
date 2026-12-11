@@ -13,13 +13,28 @@ internal static class CombatActions
             (pawn.HostileTo(Faction.OfPlayer) || hostiles.Contains(pawn))).ToArray();
     }
 
-    internal static bool CanCapture(Pawn pawn) => pawn.RaceProps.Humanlike && pawn.guest is not null;
+    internal static Pawn[] CaptureTargets(Pawn[] enemies, Pawn? selected)
+    {
+        // A selected hostile scopes the action even if that pawn cannot be captured.
+        if (selected is not null && enemies.Contains(selected))
+            return CanCapture(selected) ? [selected] : [];
+        return enemies.Where(CanCapture).ToArray();
+    }
+
+    internal static bool HasCaptureBed(Map map, Pawn[] targets)
+    {
+        Building_Bed[] beds = FreePrisonerBeds(map).ToArray();
+        return targets.Any(pawn => beds.Any(bed => CanUsePrisonerBed(bed, pawn)));
+    }
+
+    private static bool CanCapture(Pawn pawn) => pawn.RaceProps.Humanlike && pawn.guest is not null;
 
     internal static void Confirm(Map map, Pawn[] targets, bool capture)
     {
         Game? game = Current.Game;
         string title = capture
-            ? $"Capture {targets.Length} visible enemies on this map? An available prisoner bed is required for each captive."
+            ? (targets.Length == 1 ? $"Capture {targets[0].LabelShortCap}?" : $"Capture {targets.Length} visible enemies on this map?") +
+                " An available prisoner bed is required for each captive."
             : $"Kill {targets.Length} visible enemies on this map?";
         TrainerUi.ConfirmChange(title, () =>
         {
@@ -31,6 +46,12 @@ internal static class CombatActions
 
             var available = Enemies(map).ToHashSet();
             Pawn[] eligible = targets.Where(available.Contains).ToArray();
+            if (capture && eligible.Length > 0 && !HasCaptureBed(map, eligible))
+            {
+                Messages.Message("No suitable prisoner bed is free.", MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+
             int affected = capture ? Capture(map, eligible) : Kill(eligible);
             string result = capture ? $"Captured {affected} of {targets.Length} enemies." :
                 $"Defeated {affected} of {targets.Length} enemies.";
@@ -51,18 +72,24 @@ internal static class CombatActions
         return killed;
     }
 
+    private static IEnumerable<Building_Bed> FreePrisonerBeds(Map map) =>
+        map.listerBuildings.AllBuildingsColonistOfClass<Building_Bed>()
+            .Where(bed => bed.ForPrisoners && bed.AnyUnoccupiedSleepingSlot && !bed.CurOccupants.Any());
+
+    private static bool CanUsePrisonerBed(Building_Bed bed, Pawn pawn) =>
+        RestUtility.CanUseBedNow(bed, pawn, checkSocialProperness: false,
+            allowMedBedEvenIfSetToNoCare: true, guestStatusOverride: GuestStatus.Prisoner);
+
     private static int Capture(Map map, Pawn[] targets)
     {
-        Building_Bed[] beds = map.listerBuildings.AllBuildingsColonistOfClass<Building_Bed>()
-            .Where(bed => bed.ForPrisoners && bed.AnyUnoccupiedSleepingSlot).ToArray();
+        Building_Bed[] beds = FreePrisonerBeds(map).ToArray();
         var used = new HashSet<Building_Bed>();
         int captured = 0;
         foreach (Pawn pawn in targets)
         {
             if (!pawn.Spawned || pawn.Dead || pawn.IsPrisonerOfColony || !CanCapture(pawn)) continue;
             Building_Bed? bed = beds.FirstOrDefault(bed => !used.Contains(bed) && !bed.CurOccupants.Any() &&
-                RestUtility.CanUseBedNow(bed, pawn, checkSocialProperness: false,
-                    allowMedBedEvenIfSetToNoCare: true, guestStatusOverride: GuestStatus.Prisoner));
+                CanUsePrisonerBed(bed, pawn));
             if (bed is null) continue;
 
             pawn.guest.CapturedBy(Faction.OfPlayer);

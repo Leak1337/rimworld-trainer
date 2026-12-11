@@ -4,7 +4,10 @@ using Verse;
 namespace RimWorldTrainer;
 
 internal sealed record DashboardWidget(string Id, string Title, Action<DashboardCard> Draw,
-    int Rows = 3, bool Wide = false, bool Hidden = false, Action<DashboardTile>? Configure = null);
+    int Rows = 3, bool Wide = false, bool Hidden = false, Action<DashboardTile>? Configure = null,
+    DashboardShortcut[]? Shortcuts = null);
+
+internal readonly record struct DashboardShortcut(string ActionId, string Label);
 
 internal readonly record struct DashboardCard(Rect Bounds, float RowHeight, DashboardTile Tile)
 {
@@ -39,10 +42,10 @@ internal sealed partial class DashboardPanel
     private double nextRefresh;
     private bool editing;
 
-    public DashboardPanel(Action<Pawn> editColonist, Action openSpawn, Action<DashboardCard> drawFavorites, Action openBasicCheats)
+    public DashboardPanel(Action<Pawn> editColonist, Action<string> openAction, Action<DashboardCard> drawFavorites, Action openBasicCheats)
     {
         this.editColonist = editColonist;
-        this.openSpawn = openSpawn;
+        this.openAction = openAction;
         this.drawFavorites = drawFavorites;
         Add(new("quick", "Quick actions", DrawQuickActions, Rows: 5, Wide: true));
         Add(new("basic-cheats", "Basic cheats", card =>
@@ -53,9 +56,9 @@ internal sealed partial class DashboardPanel
         Add(new("roster", "Colonist roster", DrawRoster, Rows: 8));
         AddMetric("population", "Colonists");
         AddMetric("animals", "Animals");
-        AddMetric("health", "Health", 2);
+        AddMetric("health", "Health", 2, new DashboardShortcut(ActionIds.Heal, "Heal injuries"));
         metricTitles.Add("needs", "Needs");
-        Add(new("needs", "Needs", DrawNeeds, Rows: 4));
+        Add(new("needs", "Needs", DrawNeeds, Rows: 4, Shortcuts: [new(ActionIds.RefillNeeds, "Refill needs")]));
         metricTitles.Add("resources", "Resources");
         Add(new("resources", "Resources", card =>
         {
@@ -69,14 +72,15 @@ internal sealed partial class DashboardPanel
             card.Lines([..current.Metrics["resources"], previousStock is null
                 ? "Collecting stock trend…" : $"{depletion:N0} units/day net depletion across stocks"]);
         }));
-        AddMetric("food", "Food");
-        AddMetric("power", "Power");
-        AddMetric("security", "Security");
+        AddMetric("food", "Food", shortcuts: [new(ActionIds.SpawnItems, "Spawn items")]);
+        AddMetric("power", "Power", shortcuts: [new(ActionIds.RechargeBatteries, "Recharge batteries")]);
+        AddMetric("security", "Security",
+            shortcuts: [new(ActionIds.KillEnemies, "Kill enemies"), new(ActionIds.CaptureEnemies, "Capture")]);
         metricTitles.Add("research", "Research");
-        Add(new("research", "Research", DrawResearch, Rows: 3));
-        AddMetric("buildings", "Buildings");
+        Add(new("research", "Research", DrawResearch, Rows: 3, Shortcuts: [new(ActionIds.FinishResearch, "Finish project")]));
+        AddMetric("buildings", "Buildings", shortcuts: [new(ActionIds.RepairBuildings, "Repair"), new(ActionIds.FinishConstruction, "Finish plans")]);
         AddMetric("production", "Production", 5);
-        AddMetric("weather", "Weather");
+        AddMetric("weather", "Weather", shortcuts: [new(ActionIds.SetWeather, "Set weather"), new(ActionIds.SetTemperature, "Temperature")]);
         AddMetric("storyteller", "Storyteller");
         AddMetric("wealth", "Wealth");
         Add(new("performance", "Performance", card => card.Lines(performance.Rows)));
@@ -91,11 +95,11 @@ internal sealed partial class DashboardPanel
 
     private void Add(DashboardWidget widget) => widgets.Add(widget.Id, widget);
 
-    private void AddMetric(string id, string title, int rows = 3)
+    private void AddMetric(string id, string title, int rows = 3, params DashboardShortcut[] shortcuts)
     {
         metricTitles.Add(id, title);
         Add(new(id, title, card =>
-            card.Lines(snapshot?.Metrics.GetValueOrDefault(id) ?? ["Open a colony map."]), Rows: rows));
+            card.Lines(snapshot?.Metrics.GetValueOrDefault(id) ?? ["Open a colony map."]), Rows: rows, Shortcuts: shortcuts));
     }
 
     public void Dispose()
@@ -113,7 +117,7 @@ internal sealed partial class DashboardPanel
         if (viewport.height <= 0f) return;
 
         float rowHeight = layout.Compact ? 23f : 29f;
-        float width = Math.Max(0f, viewport.width - 18f);
+        float width = Math.Max(0f, viewport.width - TrainerUi.ScrollbarSpace);
         float metricsHeight = page == DashboardPage.Overview && !editing ? MetricsHeight(width) : 0f;
         List<(DashboardTile Tile, Rect Bounds)> cards = Arrange(width, rowHeight, metricsHeight, out float height);
         if (pendingWidget is { } widget)
@@ -188,8 +192,11 @@ internal sealed partial class DashboardPanel
         DashboardWidget widget = widgets[tile.Id];
         bool target = dragged is not null && dragged != tile && pointerInView && Mouse.IsOver(bounds);
         TrainerUi.DrawCard(bounds, hovered: target, selected: dragged == tile);
-        Rect header = new(bounds.x + TrainerUi.Padding, bounds.y + 4f,
-            bounds.width - TrainerUi.Padding * 2f - (editing ? 42f : 0f), 28f);
+        Rect header = new(bounds.x + TrainerUi.Padding, bounds.y + 4f, bounds.width - TrainerUi.Padding * 2f, 28f);
+        float innerWidth = header.width;
+        if (editing) header.width -= 42f;
+        else if (widget.Shortcuts is { Length: > 0 } shortcuts)
+            header.width -= DrawHeaderShortcuts(header, shortcuts);
         string title = editing ? $"≡  {widget.Title}" : widget.Title;
         TrainerUi.TextAt(header, tile.Hidden ? $"{title}  ·  Hidden" : title,
             tile.Hidden ? TrainerUi.TextMuted : TrainerUi.Ink);
@@ -201,11 +208,30 @@ internal sealed partial class DashboardPanel
 
         if (!tile.Hidden)
         {
-            float innerWidth = bounds.width - TrainerUi.Padding * 2f;
             TrainerUi.Rule(header.x, bounds.y + HeaderHeight - 3f, innerWidth);
             widget.Draw(new DashboardCard(new Rect(header.x, bounds.y + HeaderHeight + 4f, innerWidth,
                 tile.Rows * rowHeight), rowHeight, tile));
         }
+    }
+
+    private float DrawHeaderShortcuts(Rect header, DashboardShortcut[] shortcuts)
+    {
+        const float gap = 4f;
+        float width = Math.Clamp((header.width * 0.66f - gap * shortcuts.Length) / shortcuts.Length, 0f, 148f);
+        if (width <= 0f) return 0f;
+        for (int i = 0; i < shortcuts.Length; i++)
+        {
+            float x = header.xMax - width - (shortcuts.Length - i - 1) * (width + gap);
+            DrawShortcut(new Rect(x, header.y + 1f, width, header.height - 2f), shortcuts[i]);
+        }
+        return (width + gap) * shortcuts.Length;
+    }
+
+    private void DrawShortcut(Rect rect, DashboardShortcut shortcut)
+    {
+        TrainerUi.RegisterTooltip(rect, $"Open {shortcut.Label} in the trainer.");
+        if (TrainerUi.Button(rect, $"{shortcut.Label}  ›"))
+            openAction(shortcut.ActionId);
     }
 
     private void HandleDrag(List<(DashboardTile Tile, Rect Bounds)> cards, Rect visible)
@@ -237,7 +263,7 @@ internal sealed partial class DashboardPanel
 
     private void Configure(DashboardTile tile, DashboardWidget widget)
     {
-        var choices = new List<FloatMenuOption>
+        var choices = new List<TrainerMenuOption>
         {
             new(tile.Hidden ? "Show widget" : "Hide widget", () => Change(() => tile.Hidden = !tile.Hidden)),
             new(tile.Wide ? "Use half width" : "Use full width", () => Change(() => tile.Wide = !tile.Wide)),
@@ -246,11 +272,11 @@ internal sealed partial class DashboardPanel
             new("Restore default size", () => Change(() => (tile.Rows, tile.Wide) = (widget.Rows, widget.Wide)))
         };
         if (widget.Configure is { } configure)
-            choices.Add(new FloatMenuOption("Configure widget", () => configure(tile)));
-        Find.WindowStack.Add(new FloatMenu(choices));
+            choices.Add(new TrainerMenuOption("Configure widget", () => configure(tile)));
+        TrainerUi.OpenMenu(choices);
     }
 
-    private void ShowOptions() => Find.WindowStack.Add(new FloatMenu(
+    private void ShowOptions() => TrainerUi.OpenMenu(
     [
         new(layout.Compact ? "Normal spacing" : "Compact mode", () => Change(() => layout.Compact = !layout.Compact)),
         new(layout.Pinned ? "Unpin on next open" : "Keep above game UI on next open",
@@ -270,7 +296,7 @@ internal sealed partial class DashboardPanel
             scroll = Vector2.zero;
             SaveLayout();
         })
-    ]));
+    ]);
 
     private static void Change(Action change)
     {
@@ -302,20 +328,20 @@ internal sealed partial class DashboardPanel
 
     private void ConfigureCustom(DashboardCustomWidget custom)
     {
-        var options = metricTitles.Select(pair => new FloatMenuOption(
+        var options = metricTitles.Select(pair => new TrainerMenuOption(
             custom.Metrics.Contains(pair.Key) ? $"Remove {pair.Value}" : $"Add {pair.Value}", () =>
             {
                 if (!custom.Metrics.Remove(pair.Key)) custom.Metrics.Add(pair.Key);
                 SaveLayout();
             })).ToList();
-        options.Add(new FloatMenuOption("Delete custom widget…", () => TrainerUi.ConfirmChange($"Delete {custom.Title}?", () =>
+        options.Add(new TrainerMenuOption("Delete custom widget…", () => TrainerUi.ConfirmChange($"Delete {custom.Title}?", () =>
         {
             layout.CustomWidgets.Remove(custom);
             layout.Tiles.RemoveAll(tile => tile.Id == custom.Id);
             widgets.Remove(custom.Id);
             SaveLayout();
-        })));
-        Find.WindowStack.Add(new FloatMenu(options));
+        }, destructive: true), destructive: true));
+        TrainerUi.OpenMenu(options);
     }
 }
 
@@ -336,14 +362,12 @@ internal sealed class DashboardTextDialog : Window
         absorbInputAroundWindow = true;
     }
 
-    public override Vector2 InitialSize => new(400f, 151f);
+    public override Vector2 InitialSize => TrainerUi.FormSize;
 
     public override void DoWindowContents(Rect bounds)
     {
-        TrainerUi.TextAt(new Rect(0f, 0f, bounds.width - 25f, 29f), label, TrainerUi.Ink);
-        input = TrainerUi.TextField(new Rect(0f, 39f, bounds.width - 92f, TrainerUi.ControlHeight), input, 36);
-        if (!TrainerUi.Button(new Rect(bounds.width - 82f, 39f, 82f, TrainerUi.ControlHeight), "Save",
-                !string.IsNullOrWhiteSpace(input), true)) return;
+        input = TrainerUi.DrawFormField(bounds, label, input, 36, out Rect submit);
+        if (!TrainerUi.Button(submit, "Save", !string.IsNullOrWhiteSpace(input), primary: true)) return;
         Close();
         save(input.Trim());
     }

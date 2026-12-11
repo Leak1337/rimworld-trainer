@@ -10,7 +10,9 @@ internal sealed class TrainerWindow : Window
 
     private sealed record ActionLink(string Id, Section Section, string Name, string Help, string Keywords)
     {
-        public string SearchText { get; } = $"{Name} {Section} {Keywords}";
+        public ActionLink(Section section, TrainerAction action) : this(action.Id, section, action.Name, action.Help, action.Keywords) { }
+
+        public string SearchText { get; } = $"{Name} {Section} {SectionTitle(Section)} {Keywords}";
     }
 
     private static readonly Section[] QuickSections = [Section.Dashboard, Section.BasicCheats, Section.Combat, Section.World, Section.Favorites, Section.Functions];
@@ -23,10 +25,12 @@ internal sealed class TrainerWindow : Window
     private const string FunctionSearchControl = "RimWorldTrainerFunctionSearch";
     private static readonly ActionLink[] Actions =
     [
+        .. CombatPanel.Actions.Select(action => new ActionLink(Section.Combat, action)),
+        .. WorldPanel.Actions.Select(action => new ActionLink(Section.World, action)),
         new(ActionIds.RepairBuildings, Section.Colony, ColonyPanel.RepairAction, ColonyPanel.RepairHelp, "restore health hit points damage structure wall"),
         new(ActionIds.RechargeBatteries, Section.Colony, ColonyPanel.ChargeAction, ColonyPanel.ChargeHelp, "power electricity energy refill battery"),
         new(ActionIds.CleanHome, Section.Colony, ColonyPanel.CleanAction, ColonyPanel.CleanHelp, "filth dirt cleaning blood home zone"),
-        new(ActionIds.SpawnItems, Section.Items, "Spawn items", ItemsPanel.SpawnHelp, "give equipment resources material quantity"),
+        new(ActionIds.SpawnItems, Section.Items, "Spawn items", ItemsPanel.SpawnHelp, "give equipment resources material quantity preset"),
         new(ActionIds.PawnEditor, Section.Colonists, "Open colonist editor", ColonistPanel.EditorHelp, "profile character batch edit template gene skills health combat inventory"),
         new(ActionIds.Heal, Section.Colonists, "Heal injuries", ColonistPanel.HealHelp, "health wounds treatment"),
         new(ActionIds.RefillNeeds, Section.Colonists, "Refill needs", ColonistPanel.NeedsHelp, "hunger food rest recreation comfort"),
@@ -35,17 +39,21 @@ internal sealed class TrainerWindow : Window
         new(ActionIds.FinishResearch, Section.Research, "Finish current project", ColonyProjectsPanel.ResearchHelp, "unlock technology tech"),
         new(ActionIds.FinishConstruction, Section.Construction, "Finish selected plans", ColonyProjectsPanel.ConstructionHelp, "build blueprint frames"),
         new(ActionIds.SaveCheckpoint, Section.Checkpoints, Checkpoints.ActionName, Checkpoints.Help, "backup save snapshot colony restore"),
+        new(ActionIds.RoyalTitleProgress, Section.Royalty, RoyaltyTitleOverview.Action, RoyaltyTitleOverview.Help, "empire honor honour nobility advancement promotion bestowing throne room"),
         new(ActionIds.GrantHonor, Section.Royalty, "Grant 5 honor", ExpansionPanel.HonorHelp, "empire honour favour favor titles"),
         new(ActionIds.RefillPsyfocus, Section.Royalty, "Refill psyfocus", ExpansionPanel.PsyfocusHelp, "psylink psychic psycast meditation"),
         new(ActionIds.RestoreCertainty, Section.Ideology, "Restore certainty", ExpansionPanel.CertaintyHelp, "faith belief conversion"),
-        new(ActionIds.FillDevelopment, Section.Ideology, "Fill development points", ExpansionPanel.DevelopmentHelp, "fluid reform reformation"),
+        new(ActionIds.ReformProgress, Section.Ideology, IdeologyReformOverview.Action, IdeologyReformOverview.Help, "fluid reform reformation development prerequisites requirements"),
+        new(ActionIds.FillDevelopment, Section.Ideology, IdeologyReformOverview.FillAction, IdeologyReformOverview.FillHelp, "fluid reform reformation"),
+        new(ActionIds.MechControlGroups, Section.Biotech, BiotechPanel.ControlGroupsAction, BiotechPanel.ControlGroupsHelp, "mech mechanitor mechlink robot work mode reassign"),
         new(ActionIds.GrantBandwidth, Section.Biotech, BiotechPanel.BandwidthAction, BiotechPanel.BandwidthHelp, "mech mechanitor mechlink robot"),
         new(ActionIds.AddXenogene, Section.Biotech, BiotechPanel.AddAction, BiotechPanel.AddHelp, "gene editor install"),
         new(ActionIds.RemoveXenogene, Section.Biotech, BiotechPanel.RemoveAction, BiotechPanel.RemoveHelp, "gene editor delete"),
+        new(ActionIds.AnomalyProjects, Section.Anomaly, AnomalyProjectOverview.Action, AnomalyProjectOverview.Help, "research available locked prerequisites entity discovery monolith"),
         new(ActionIds.BasicResearch, Section.Anomaly, AnomalyPanel.BasicAction, AnomalyPanel.ResearchHelp, "entity knowledge study"),
         new(ActionIds.AdvancedResearch, Section.Anomaly, AnomalyPanel.AdvancedAction, AnomalyPanel.ResearchHelp, "entity knowledge study"),
         new(ActionIds.RefillGravship, Section.Odyssey, OdysseyPanel.RefillAction, OdysseyPanel.FuelHelp, "ship tank chemfuel"),
-        new(ActionIds.GravshipStatus, Section.Odyssey, OdysseyPanel.StatusAction, OdysseyPanel.StatusHelp, "gravship takeoff prerequisites pilot console cooldown")
+        new(ActionIds.GravshipStatus, Section.Odyssey, OdysseyPanel.StatusAction, OdysseyPanel.StatusHelp, "gravship takeoff prerequisites blockers pilot console cooldown thrusters")
     ];
 
     private readonly ColonyPanel colony = new();
@@ -75,7 +83,7 @@ internal sealed class TrainerWindow : Window
         : base(TrainerUi.WindowDrawing)
     {
         this.hotkey = hotkey;
-        dashboard = new DashboardPanel(OpenColonist, () => Navigate(Section.Items, ActionIds.SpawnItems),
+        dashboard = new DashboardPanel(OpenColonist, OpenAction,
             DrawDashboardFavorites, () => Navigate(Section.BasicCheats));
         items = placementDraft ?? new ItemsPanel();
         activeSection = openWorld ? Section.World : placementDraft is null ? Section.Dashboard : Section.Items;
@@ -141,11 +149,14 @@ internal sealed class TrainerWindow : Window
         if (panel.height <= 0f || panel.width <= 18f) return;
         float MinimumHeight(float width) => activeSection switch
         {
-            Section.Items => 375f,
+            Section.Items => ItemsPanel.MinimumHeight(width),
             Section.Colony => ColonyPanel.Height(width),
             Section.Biotech => 424f,
             Section.Colonists => 366f,
-            Section.Ideology => 310f,
+            Section.Royalty => ExpansionPanel.RoyaltyHeight,
+            Section.Ideology => ExpansionPanel.IdeologyHeight,
+            Section.Anomaly => AnomalyPanel.Height(width),
+            Section.Odyssey => OdysseyPanel.MinimumHeight,
             Section.BasicCheats => BasicCheatPanel.Height(width),
             Section.Combat => CombatPanel.Height(width),
             Section.World => WorldPanel.Height(width),
@@ -160,7 +171,7 @@ internal sealed class TrainerWindow : Window
             return;
         }
 
-        float scrollWidth = Math.Max(0f, panel.width - 18f);
+        float scrollWidth = Math.Max(0f, panel.width - TrainerUi.ScrollbarSpace);
         float minimumHeight = MinimumHeight(scrollWidth);
         Rect scrollContent = new(0f, 0f, scrollWidth, minimumHeight);
         Widgets.BeginScrollView(panel, ref panelScroll, scrollContent);
@@ -175,7 +186,7 @@ internal sealed class TrainerWindow : Window
         Rect close = new(header.xMax - TrainerUi.ControlHeight, buttonY, TrainerUi.ControlHeight, TrainerUi.ControlHeight);
         Rect tooltips = new(close.x - 116f, buttonY, 108f, close.height);
         float titleWidth = tooltips.x - header.x - TrainerUi.Gap;
-        DrawHeading(new Rect(header.x, header.y, titleWidth, 31f), "RimWorld Trainer");
+        TrainerUi.WindowTitle(new Rect(header.x, header.y, titleWidth, 31f), "RimWorld Trainer");
         string version = $"RimWorld {VersionControl.CurrentVersionStringWithRev}";
         if (hotkey is not null && hotkey.MainKey != KeyCode.None) version += $"  ·  {hotkey.MainKeyLabel}";
         Rect versionRow = new(header.x, header.y + 31f, titleWidth, 18f);
@@ -205,7 +216,7 @@ internal sealed class TrainerWindow : Window
     private static void DrawSectionHeading(Rect content, string heading, string? context)
     {
         float titleWidth = context is null || content.width < 404f ? content.width : content.width * 0.59f;
-        DrawHeading(new Rect(content.x, content.y, titleWidth, 36f), heading);
+        TrainerUi.WindowTitle(new Rect(content.x, content.y, titleWidth, 36f), heading);
         if (context is not null && titleWidth < content.width)
             TrainerUi.TextAt(new Rect(content.x + titleWidth + 8f, content.y + 4f, content.width - titleWidth - 8f, 30f),
                 context, TrainerUi.TextMuted, GameFont.Tiny, TextAnchor.MiddleRight);
@@ -220,10 +231,10 @@ internal sealed class TrainerWindow : Window
                 BasicCheatPanel.Draw(panel);
                 break;
             case Section.Combat:
-                CombatPanel.Draw(panel);
+                CombatPanel.Draw(panel, controls);
                 break;
             case Section.World:
-                world.Draw(panel, BeginTeleport);
+                world.Draw(panel, controls, BeginTeleport);
                 break;
             case Section.Colony:
                 colony.Draw(panel, controls);
@@ -342,7 +353,7 @@ internal sealed class TrainerWindow : Window
         if (viewport.height <= 0f || viewport.width <= 18f) return;
         float rowsHeight = GroupHeight(QuickSections) + GroupHeight(ColonySections);
         if (expansionSections.Length > 0) rowsHeight += GroupHeight(expansionSections);
-        float rowWidth = viewport.width - (rowsHeight > viewport.height ? 18f : 0f);
+        float rowWidth = TrainerUi.ScrollContentWidth(viewport, rowsHeight);
         Widgets.BeginScrollView(viewport, ref navigationScroll, new Rect(0f, 0f, rowWidth, rowsHeight));
         float y = 0f;
         Rect? selectedRow = null;
@@ -435,7 +446,7 @@ internal sealed class TrainerWindow : Window
         const float rowHeight = 59f;
         const float pinWidth = 69f;
         float listHeight = rowHeight * links.Length;
-        float width = viewport.width - (listHeight > viewport.height ? 18f : 0f);
+        float width = TrainerUi.ScrollContentWidth(viewport, listHeight);
         actionScroll.y = Mathf.Clamp(actionScroll.y, 0f, Math.Max(0f, listHeight - viewport.height));
         Widgets.BeginScrollView(viewport, ref actionScroll, new Rect(0f, 0f, width, listHeight));
         TrainerMod? mod = TrainerMod.Instance;
@@ -511,6 +522,12 @@ internal sealed class TrainerWindow : Window
         Find.WindowStack.Add(new PawnEditorWindow(map, pawn));
     }
 
+    private void OpenAction(string actionId)
+    {
+        if (Actions.FirstOrDefault(entry => entry.Id == actionId && IsAvailable(entry.Section)) is { } action)
+            Navigate(action.Section, action.Id);
+    }
+
     private void DrawDashboardFavorites(DashboardCard card)
     {
         if (favorites.Length == 0)
@@ -538,9 +555,6 @@ internal sealed class TrainerWindow : Window
         Section.Odyssey => ModsConfig.OdysseyActive,
         _ => true
     };
-
-    private static void DrawHeading(Rect rect, string title) =>
-        TrainerUi.TextAt(rect, title, TrainerUi.Ink, GameFont.Medium);
 
     private static string ActiveExpansions()
     {

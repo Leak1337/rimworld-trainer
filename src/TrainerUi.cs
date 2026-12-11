@@ -11,6 +11,7 @@ internal static class TrainerUi
     public const float Padding = 12f;
     public const float ControlHeight = 32f;
     public const float ToggleHeight = 68f;
+    public const float ScrollbarSpace = 18f;
 
     public static readonly Color Canvas = new Color32(16, 21, 28, 255);
     public static readonly Color Surface = new Color32(24, 31, 40, 255);
@@ -47,6 +48,14 @@ internal static class TrainerUi
         Rule(rect.x, rect.yMax, rect.width);
     }
 
+    public static void WindowTitle(Rect rect, string label) => TextAt(rect, label, Ink, GameFont.Medium);
+
+    public static void StatusLine(Rect rect, string message, bool warning = false, GameFont font = GameFont.Small)
+    {
+        TextAt(rect, message, warning ? TextWarning : TextMuted, font);
+        RegisterTooltip(rect, message);
+    }
+
     public static void DrawCard(Rect rect, bool hovered = false, bool selected = false) =>
         Widgets.DrawBoxSolidWithOutline(rect, selected ? AccentSurface : hovered ? Raised : Surface,
             selected || hovered ? Accent : Border);
@@ -58,6 +67,15 @@ internal static class TrainerUi
     {
         bool hover = interactive && Mouse.IsOver(rect);
         Widgets.DrawBoxSolid(rect, selected ? AccentSurface : hover ? ButtonHover : index % 2 == 0 ? Raised : Surface);
+    }
+
+    internal static void DrawMenuRow(Rect rect, bool disabled, bool hovered, bool destructive, float opacity)
+    {
+        Color fill = disabled ? Canvas : destructive ? DangerSurface : hovered ? AccentSurface : Surface;
+        Color outline = hovered ? destructive ? Danger : Accent : Border;
+        fill.a *= opacity;
+        outline.a *= opacity;
+        Widgets.DrawBoxSolidWithOutline(rect, fill, outline);
     }
 
     public static bool NavigationItem(Rect rect, string label, bool selected, GameFont font = GameFont.Small,
@@ -85,13 +103,16 @@ internal static class TrainerUi
         Widgets.DrawBoxSolid(new Rect(track.center.x - 3f, thumbY, 6f, thumbHeight), ScrollThumb);
     }
 
+    public static float ScrollContentWidth(Rect viewport, float contentHeight) =>
+        Math.Max(0f, viewport.width - (contentHeight > viewport.height ? ScrollbarSpace : 0f));
+
     public static void TextAt(Rect rect, string text, Color color, GameFont font = GameFont.Small,
-        TextAnchor anchor = TextAnchor.MiddleLeft)
+        TextAnchor anchor = TextAnchor.MiddleLeft, bool wrap = false)
     {
         if (rect.width <= 0f || rect.height <= 0f) return;
         TextAnchor previous = Text.Anchor;
         Text.Anchor = anchor;
-        Label(rect, text, color, font);
+        Label(rect, text, color, font, wrap);
         Text.Anchor = previous;
     }
 
@@ -104,13 +125,20 @@ internal static class TrainerUi
 
     public static void LabelMuted(Rect rect, string label) => Label(rect, label, TextMuted);
 
-    public static void Label(Rect rect, string label, Color color, GameFont? font = null)
+    public static void Label(Rect rect, string label, Color color, GameFont? font = null, bool wrap = false)
     {
         Color previousColor = GUI.color;
         GameFont previousFont = Text.Font;
         GUI.color = color;
         if (font is { } size) Text.Font = size;
-        Widgets.LabelEllipses(rect, label);
+        if (wrap)
+        {
+            bool previousWrap = Text.WordWrap;
+            Text.WordWrap = true;
+            Widgets.Label(rect, label);
+            Text.WordWrap = previousWrap;
+        }
+        else Widgets.LabelEllipses(rect, label);
         Text.Font = previousFont;
         GUI.color = previousColor;
     }
@@ -124,6 +152,14 @@ internal static class TrainerUi
         Widgets.DrawBoxSolidWithOutline(rect, fill, hovered ? text : Border);
         TextAt(rect.ContractedBy(6f, 0f), label, text, GameFont.Small, TextAnchor.MiddleCenter);
         return active && Widgets.ButtonInvisible(rect);
+    }
+
+    public static bool MenuButton(Rect rect, string label, bool active = true) => Button(rect, $"{label}  ▾", active);
+
+    public static void OpenMenu(List<TrainerMenuOption> options)
+    {
+        if (options.Count == 0) options.Add(new TrainerMenuOption("No available choices", null));
+        Find.WindowStack.Add(new FloatMenu(options.Cast<FloatMenuOption>().ToList()));
     }
 
     public static string TextField(Rect rect, string value, int maxLength)
@@ -151,6 +187,17 @@ internal static class TrainerUi
         return entered.Length <= maxLength ? entered : value;
     }
 
+    public static Vector2 FormSize => new(Math.Min(440f, UI.screenWidth), Math.Min(151f, UI.screenHeight));
+
+    public static string DrawFormField(Rect bounds, string title, string input, int maxLength, out Rect submit)
+    {
+        GroupHeading(new Rect(bounds.x, bounds.y, bounds.width - 28f, 27f), title);
+        float buttonWidth = Math.Min(92f, bounds.width * 0.30f);
+        submit = new Rect(bounds.xMax - buttonWidth, bounds.y + 39f, buttonWidth, ControlHeight);
+        Rect field = new(bounds.x, submit.y, submit.x - bounds.x - Gap, ControlHeight);
+        return TextField(field, input, maxLength);
+    }
+
     public static int GridColumns(float width, float minimumCardWidth) => width >= 2f * minimumCardWidth + Gap ? 2 : 1;
 
     public static float GridHeight(int count, int columns, float cardHeight) =>
@@ -162,16 +209,17 @@ internal static class TrainerUi
         return new Rect(area.x + index % columns * (width + Gap), area.y + index / columns * (height + Gap), width, height);
     }
 
-    public static bool ToggleCard(Rect bounds, string title, string description, bool available, bool enabled)
+    public static bool ToggleCard(Rect bounds, string title, string description, bool available, bool enabled, bool selected = false)
     {
         bool hovered = available && Mouse.IsOver(bounds);
-        DrawCard(bounds, hovered);
+        DrawCard(bounds, hovered, selected);
         Rect area = bounds.ContractedBy(Padding, 0f);
         float statusWidth = available ? 44f : 80f;
         Rect status = new(area.xMax - statusWidth, area.y + 10f, statusWidth, 24f);
-        Widgets.DrawBoxSolid(status, enabled ? AccentSurface : Canvas);
+        bool on = available && enabled;
+        Widgets.DrawBoxSolid(status, on ? AccentSurface : Canvas);
         TextAt(status, !available ? "Unavailable" : enabled ? "On" : "Off",
-            enabled ? Accent : available ? TextMuted : TextDisabled, GameFont.Tiny, TextAnchor.MiddleCenter);
+            on ? Accent : available ? TextMuted : TextDisabled, GameFont.Tiny, TextAnchor.MiddleCenter);
         TextAt(new Rect(area.x, area.y + 8f, area.width - statusWidth - 8f, 27f), title,
             available ? Ink : TextDisabled);
         string detail = available ? description : "Unavailable with this RimWorld build.";
@@ -188,11 +236,9 @@ internal static class TrainerUi
 
         bool IWindowDrawing.DoClostButtonSmall(Rect window)
         {
-            Rect rect = new(window.xMax - 23f, window.y + 4f, 19f, 19f);
-            bool hovered = Mouse.IsOver(rect);
-            if (hovered) Widgets.DrawBoxSolid(rect, Raised);
-            TextAt(rect, "×", hovered ? Ink : TextMuted, GameFont.Small, TextAnchor.MiddleCenter);
-            return Widgets.ButtonInvisible(rect);
+            Rect rect = new(window.xMax - 29f, window.y + 5f, 24f, 24f);
+            RegisterTooltip(rect, "Close");
+            return Button(rect, "×");
         }
     }
 
@@ -247,7 +293,7 @@ internal static class TrainerUi
 
         private void DrawPreview(Rect viewport)
         {
-            if (viewport.width <= 18f || viewport.height <= 0f) return;
+            if (viewport.width <= ScrollbarSpace || viewport.height <= 0f) return;
             GameFont previousFont = Text.Font;
             TextAnchor previousAnchor = Text.Anchor;
             Color previousColor = GUI.color;
@@ -262,7 +308,7 @@ internal static class TrainerUi
             }
             else
             {
-                float width = viewport.width - 18f;
+                float width = viewport.width - ScrollbarSpace;
                 Rect content = new(0f, 0f, width, Text.CalcHeight(text, width));
                 Widgets.BeginScrollView(viewport, ref scroll, content);
                 Widgets.Label(content, text);
@@ -279,9 +325,7 @@ internal static class TrainerUi
     {
         Rect card = new(panel.x, panel.y, panel.width, 48f);
         DrawCard(card);
-        Rect label = card.ContractedBy(12f);
-        TextAt(label, message, TextWarning);
-        RegisterTooltip(label, message);
+        StatusLine(card.ContractedBy(Padding), message, warning: true);
         return card;
     }
 
@@ -296,20 +340,20 @@ internal static class TrainerUi
             return;
         }
 
-        string label = selected is null ? "Choose colonist  ▾" : $"{selected.LabelShortCap}  ▾";
+        string label = selected is null ? "Choose colonist" : selected.LabelShortCap.ToString();
         RegisterTooltip(rect, selected?.LabelShortCap.ToString() ?? "Choose a colonist");
-        if (!Button(rect, label)) return;
+        if (!MenuButton(rect, label)) return;
 
         var choices = map.mapPawns.FreeColonistsSpawned
             .Where(pawn => ColonistActions.IsAvailable(pawn, map))
             .OrderBy(pawn => pawn.LabelShort, StringComparer.CurrentCultureIgnoreCase)
-            .Select(pawn => new FloatMenuOption(pawn.LabelShortCap, () => select(pawn)))
+            .Select(pawn => new TrainerMenuOption(pawn.LabelShortCap, () => select(pawn)))
             .ToList();
         if (choices.Count == 0)
         {
-            choices.Add(new FloatMenuOption("No available colonists on this map.", null));
+            choices.Add(new TrainerMenuOption("No available colonists on this map.", null));
         }
 
-        Find.WindowStack.Add(new FloatMenu(choices));
+        OpenMenu(choices);
     }
 }

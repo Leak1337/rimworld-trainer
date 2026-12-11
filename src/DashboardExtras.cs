@@ -25,7 +25,8 @@ internal sealed partial class DashboardPanel
                 $"{current.Hostiles.Length} visible active hostiles"] : ["Open a colony map."]), Rows: 2));
         Add(new("alerts", "Smart alerts", DrawAlerts, Rows: 5, Wide: true, Configure: ConfigureAlerts));
         Add(new("minimap", "Colony map", card => miniMap.Draw(card, snapshot), Rows: 8));
-        Add(new("radar", "Enemy radar", DrawRadar, Rows: 6, Wide: true));
+        Add(new("radar", "Enemy radar", DrawRadar, Rows: 6, Wide: true,
+            Shortcuts: [new(ActionIds.KillEnemies, "Kill enemies"), new(ActionIds.CaptureEnemies, "Capture")]));
         Add(new("session", "Session timer", card => card.Lines(
             [$"{DashboardSession.CurrentSession?.Clock ?? "00:00:00"} in this session"]), Rows: 2));
         Add(new("counter", "Cheat counter", card => card.Lines(
@@ -37,7 +38,8 @@ internal sealed partial class DashboardPanel
         Add(new("dlc", "DLC overview", DrawDlc, Rows: 5));
         Add(new("mods", "Mod monitor", DrawMods, Rows: 6, Wide: true));
         Add(new("favorites", "Favorite actions", drawFavorites, Rows: 5, Wide: true));
-        Add(new("saves", "Recent saves", DrawSaves, Rows: 6, Wide: true));
+        Add(new("saves", "Recent saves", DrawSaves, Rows: 6, Wide: true,
+            Shortcuts: [new(ActionIds.SaveCheckpoint, "Save checkpoint")]));
         Add(new("comparison", "Colony comparison", DrawComparison, Rows: 5, Wide: true));
         Add(new("notifications", "Notification center", DrawNotifications, Rows: 7, Wide: true));
         Add(new("automation", "Automation monitor", DrawAutomation, Rows: 5, Wide: true));
@@ -56,7 +58,7 @@ internal sealed partial class DashboardPanel
         if (DashboardSession.CurrentSession is not { } session) return;
         DrawAction(card.Row(0), $"Active profile: {ProfileName(session.Profile)}", true, () =>
         {
-            var choices = Enum.GetValues<CheatProfile>().Select(profile => new FloatMenuOption(ProfileName(profile),
+            var choices = Enum.GetValues<CheatProfile>().Select(profile => new TrainerMenuOption(ProfileName(profile),
                 profile == session.Profile ? null : () =>
                 {
                     if (profile == CheatProfile.Off)
@@ -72,7 +74,7 @@ internal sealed partial class DashboardPanel
                             if (DashboardSession.CurrentSession == session) session.Profile = profile;
                         });
                 })).ToList();
-            Find.WindowStack.Add(new FloatMenu(choices));
+            TrainerUi.OpenMenu(choices);
         });
         if (card.Capacity > 1)
             TrainerUi.TextAt(card.Row(1), ProfileRules(session.Profile), TrainerUi.TextMuted);
@@ -125,7 +127,7 @@ internal sealed partial class DashboardPanel
         }
     }
 
-    private static void ConfigureAlerts(DashboardTile tile) => Find.WindowStack.Add(new FloatMenu(
+    private static void ConfigureAlerts(DashboardTile tile) => TrainerUi.OpenMenu(
     [
         new($"Food reserve  ·  {tile.AlertFoodDays} days", () => AlertNumber("Food reserve in days", tile.AlertFoodDays, 60,
             value => tile.AlertFoodDays = value)),
@@ -135,7 +137,7 @@ internal sealed partial class DashboardPanel
             value => tile.AlertHostiles = value)),
         new(tile.AlertStock ? "Turn off low-stock alerts" : "Turn on low-stock alerts",
             () => Change(() => tile.AlertStock = !tile.AlertStock))
-    ]));
+    ]);
 
     private static void AlertNumber(string name, int current, int max, Action<int> set) =>
         Find.WindowStack.Add(new DashboardNumberDialog($"{name} (0 disables)", current, 0, max, value => Change(() => set(value))));

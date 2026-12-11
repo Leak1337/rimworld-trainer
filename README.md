@@ -1,6 +1,6 @@
 # RimWorld Trainer
 
-**[Download RimWorld Trainer 1.0.5](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.5/RimWorldTrainer.zip)** · [Release notes](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.5) · [All releases](https://github.com/Leak1337/rimworld-trainer/releases)
+**[Download RimWorld Trainer 1.0.7](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.7/RimWorldTrainer.zip)** · [Release notes](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.7) · [All releases](https://github.com/Leak1337/rimworld-trainer/releases)
 
 An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load a colony and click **Trainer** in the bottom bar. The live dashboard can run while the game is playing. The editing panels pause the game by default.
 
@@ -9,7 +9,9 @@ An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load
 | Live dashboard | Follow colonists, food, power and threats. Arrange widgets and configure resource alerts. |
 | Basic cheats | Toggle twelve rules covering colonist needs, construction, crafting, research, carrying and electricity. |
 | Colonist editor | Edit one or more colonists, lock values, and save reusable profiles or automation rules. |
-| Colony tools | Spawn items on the map, repair buildings, recharge batteries, and create checkpoint saves. |
+| Colony tools | Spawn items from saved presets, repair buildings, recharge batteries, and create checkpoint saves. |
+| Combat & defense | Set combat rules and preview capture or enemy defeat on the current map. |
+| World & events | Manage raids, weather, the calendar, traders, fires, factions, and map actions. |
 | DLC tools | Access dedicated tools for active Royalty, Ideology, Biotech, Anomaly and Odyssey expansions. |
 
 ## Install or update
@@ -20,11 +22,13 @@ An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load
 
 ## Compatibility
 
-Trainer 1.0.5 is built against the **RimWorld 1.7.5021 rev1365** Windows game assemblies. The download bundles Harmony 2.4.3 with its license. DLC panels appear for active expansions. The item catalog lists supported haulable items and uses the game's loaded item definitions.
+Trainer 1.0.7 is built against the **RimWorld 1.7.5021 rev1365** Windows game assemblies. The download bundles Harmony 2.4.3 with its license. DLC panels appear for active expansions. The item catalog lists supported haulable items and uses the game's loaded item definitions.
 
 ## Dashboard
 
 The trainer opens on the **Overview** tab with four live metrics, the colony map, and the colonist roster. Click a metric to jump to details in **People**, **Stock**, or **Operations**. **System** contains performance, saves, and session history. Use **Edit layout** to drag widgets by their headings, resize or hide them with their menus, and create widgets from selected metrics. Layout and thresholds are stored in the trainer settings. **Options** includes compact spacing and a pin over the in-game UI.
+
+Use the **›** buttons under the Overview metrics and in widget headings to jump directly to the matching trainer control. The destination shows any required selection, input, or confirmation.
 
 Quick actions act on the map or the selected target. Clicking a colonist in the live roster opens the character editor. The resource monitor uses net stock movement for trends and forecasts. Player-set minimums override automatic reserves. Resource trends use samples saved with each home map.
 
@@ -46,19 +50,21 @@ Open **Trainer → Basic cheats** to toggle twelve rules individually. All rules
 
 ### World & events
 
-Source version 1.0.7 adds **World & events**. Start hostile raids with selected threat points or block automatic hostile raid incidents. Choose map weather, apply a persistent outdoor temperature offset, and advance the world calendar to a local hour or season. You can also spawn trade caravans or orbital traders, extinguish fires, change faction relations, teleport a colonist, reveal the active map, or multiply the running simulation speed. Map actions use the current map. The raid block and speed multiplier are saved with the colony.
+Start hostile raids with selected threat points or block automatic hostile raid incidents. Choose map weather, apply a persistent outdoor temperature offset, and advance the world calendar to a local hour or season. You can also spawn trade caravans or orbital traders, extinguish fires, change faction relations, teleport a colonist, reveal the active map, or multiply the running simulation speed. Map actions use the current map. The raid block and speed multiplier are saved with the colony.
 
 ### Combat & defense
 
-Source version 1.0.6 adds a **Combat & defense** panel with seven independent rules saved per colony. Instant Reload shortens the native reload action for supported equipment and still uses ammunition. Infinite Shield reduces shield depletion on compatible equipment. Perfect Aim directs projectiles toward the intended target and still respects targeting and line of sight.
+**Combat & defense** has seven independent rules saved per colony. Instant Reload shortens the native reload action for supported equipment and still uses ammunition. Infinite Shield reduces shield depletion on compatible equipment. Perfect Aim directs projectiles toward the intended target and still respects targeting and line of sight.
 
-**Kill all enemies** and **Instant capture** show a confirmation for visible enemies on the current map. Capture uses eligible humanlike opponents and free prisoner beds. Selecting one capturable enemy scopes the capture action to that pawn.
+**Kill all enemies** and **Instant capture** show a confirmation for visible enemies on the current map. Selecting a visible enemy limits capture to that pawn. **Instant capture** is unavailable when the selected enemy cannot be captured or no eligible target has a suitable free prisoner bed.
 
-Trainer 1.0.5 uses the dashboard's visual style throughout the menu. Basic cheats are grouped by purpose, the item catalog has a dedicated placement panel, and the colonist editor shows field names, values, and locks in separate columns.
+The trainer uses the dashboard's visual style throughout the menu. Basic cheats are grouped by purpose, the item catalog has a dedicated placement panel, and the colonist editor shows field names, values, and locks in separate columns.
 
 The **Colony** panel shows the active map, the number of free colonists on it, and the current selection count. The sidebar groups shortcuts under **Quick access**, base-game actions under **Colony tools**, and active DLC panels under **Expansions**. Use **Find a function** to jump to a matching action, or press **Enter** in the search field to open the first available result.
 
 Press **Pause** to open the trainer. Change this shortcut in RimWorld's keyboard configuration under **Main tabs → Toggle trainer tab**. **All functions** lists base-game actions and tools from active expansions. Select **Pin** next to an available action to keep a shortcut in **Favorites** across play sessions. Search results and favorites highlight the matching control or the prerequisite that needs attention.
+
+Search and favorites include every action in **Combat & defense** and **World & events**. Search for a name such as **Rapid Fire**, **Trade caravan**, or **Reveal current map** to jump to that control. If a map, colonist, or other prerequisite is missing, the trainer shows the reason beside the control.
 
 Hover over an action to see its scope and side effects in English. Use **Tooltips on/off** in the upper-right corner to hide or show trainer help. The setting is remembered when you reopen the trainer or restart the game.
 
@@ -71,6 +77,8 @@ Hover over an action to see its scope and side effects in English. Use **Tooltip
 ### Items
 
 Search by the item's display name or internal ID. Choose an amount and, when available, a material. Click **Choose map cell**, then select a cell. The trainer returns to **Items** after placement or cancellation, keeps the selection, and reports how many items were placed.
+
+Use **Save preset** to keep the current item, material and amount across colonies and restarts. Open **Presets** to load a selection or choose **Remove a preset…**. Loading fills the placement panel so you can review or adjust the selection before choosing a cell. Presets that require missing item or material definitions appear as unavailable and can still be removed.
 
 ### Checkpoints
 
@@ -110,11 +118,11 @@ DLC categories appear when their expansions are active. Skills, needs, gear, gen
 
 ### DLC tools
 
-- **Royalty** adds 5 Empire honor to a chosen colonist and applies the game's usual title rules. It can also refill psyfocus for a colonist with a psylink.
-- **Ideology** restores a chosen colonist's certainty in their current ideoligion. **Fill development points** prepares the colony's primary fluid ideoligion for its next reform, which you start in the game's Ideology tab.
-- **Biotech** adds a one-time +20 bandwidth bonus to a colonist who has a mechlink. The gene editor adds or removes supported Biotech xenogenes one at a time, with a confirmation. It checks for conflicts and dependencies and preserves inherited genes.
-- **Anomaly** completes the active basic or advanced project by adding its remaining entity knowledge. Start the project in the Anomaly research tab after meeting its requirements.
-- **Odyssey** fills connected, functioning gravship fuel tanks and reports launch readiness at the pilot console. Choose the pilot and destination using the normal launch flow.
+- **Royalty** shows the selected colonist's current Empire title, next rank and remaining honor. It lists the ceremony and throne room requirements, plus the bedroom and apparel expectations that apply after promotion. The panel can also grant 5 Empire honor using RimWorld's usual title rules and refill psyfocus for a colonist with a psylink.
+- **Ideology** shows the fluid ideoligion's completed reforms, current development points and the points missing for the next reform. It lists ways to earn points and shows when the next reform is available. **Fill development points** fills the gap for the colony's primary fluid ideoligion. Start the reform in RimWorld's Ideology tab. **Restore certainty** still works for the selected colonist's current ideoligion.
+- **Biotech** lists a mechanitor's groups, assigned mechs and bandwidth under **Control groups**. Select a mech to move it to another group, or set a work mode for the whole group. Both changes require confirmation and are saved with the colony. A colonist with a mechlink can also receive a one-time +20 bandwidth bonus. The gene editor adds or removes supported xenogenes with confirmation, checks conflicts and dependencies, and preserves inherited genes.
+- **Anomaly** lists basic and advanced projects, including locked and undiscovered ones, with their knowledge progress. Search by project name or filter by availability and select a project to see which requirements are met. To complete a project with the trainer, first start it in RimWorld's Anomaly research tab.
+- **Odyssey** lists the gravship's current launch blockers together. Check the launch site, engine, connected substructure, pilot console, fuel, thrusters, cooldown and pilot access. The panel shows how much chemfuel is missing for the initial launch check and can refill connected, functioning tanks. Choose the pilot and destination at the pilot console, where RimWorld checks fuel and range for the route.
 
 ## Build from source
 

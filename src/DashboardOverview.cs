@@ -8,7 +8,7 @@ internal sealed partial class DashboardPanel
     private enum DashboardPage { Overview, People, Stock, Operations, System }
 
     private static readonly DashboardPage[] Pages = Enum.GetValues<DashboardPage>();
-    private const float MetricHeight = 85f;
+    private const float MetricHeight = 110f;
     private DashboardPage page;
     private string? pendingWidget;
 
@@ -40,7 +40,7 @@ internal sealed partial class DashboardPanel
 
         float width = Math.Max(0f, editButton.x - bounds.x - Gap);
         string title = snapshot?.Map.Parent?.LabelCap.ToString() ?? "Colony dashboard";
-        TrainerUi.TextAt(new Rect(bounds.x, bounds.y, width, 33f), title, TrainerUi.Ink, GameFont.Medium);
+        TrainerUi.WindowTitle(new Rect(bounds.x, bounds.y, width, 33f), title);
         string subtitle = editing ? "Drag widget headings to change their order" : snapshot is { } current
             ? string.Join("  ·  ", current.Metrics["weather"])
             : "Open a colony map to view live stats";
@@ -94,19 +94,24 @@ internal sealed partial class DashboardPanel
         DashboardSnapshot? data = snapshot;
         DrawMetric(0, "Colonists", data?.Colonists.Length.ToString("N0"),
             data is null ? null : $"{data.Injured:N0} injured", data?.Injured > 0 ? TrainerUi.TextWarning : TrainerUi.TextMuted,
-            DashboardPage.People, "roster");
+            DashboardPage.People, "roster", new(ActionIds.Heal, "Heal injuries"));
         DrawMetric(1, "Food reserve", data is not null && float.IsFinite(data.FoodDays) ? $"{data.FoodDays:N1} days" : null,
-            "Estimated supply", data?.FoodDays < 2f ? TrainerUi.TextWarning : TrainerUi.TextMuted, DashboardPage.Stock, "food");
+            "Estimated supply", data?.FoodDays < 2f ? TrainerUi.TextWarning : TrainerUi.TextMuted,
+            DashboardPage.Stock, "food", new(ActionIds.SpawnItems, "Spawn items"));
         DrawMetric(2, "Net power", data is null ? null : FormatPower(data.PowerBalance),
-            "Connected grid", data?.PowerBalance < 0f ? TrainerUi.Danger : TrainerUi.TextMuted, DashboardPage.Stock, "power");
+            "Connected grid", data?.PowerBalance < 0f ? TrainerUi.Danger : TrainerUi.TextMuted,
+            DashboardPage.Stock, "power", new(ActionIds.RechargeBatteries, "Recharge"));
         DrawMetric(3, "Hostiles", data?.Hostiles.Length.ToString("N0"), "Visible on this map",
-            data?.Hostiles.Length > 0 ? TrainerUi.Danger : TrainerUi.TextMuted, DashboardPage.Operations, "radar");
+            data?.Hostiles.Length > 0 ? TrainerUi.Danger : TrainerUi.TextMuted,
+            DashboardPage.Operations, "radar", new(ActionIds.KillEnemies, "Kill enemies"));
 
-        void DrawMetric(int index, string title, string? value, string? detail, Color color, DashboardPage target, string widget)
+        void DrawMetric(int index, string title, string? value, string? detail, Color color,
+            DashboardPage target, string widget, DashboardShortcut shortcut)
         {
             Rect box = new(index % columns * (cardWidth + Gap), index / columns * (MetricHeight + Gap),
                 cardWidth, MetricHeight);
-            bool hover = Mouse.IsOver(box);
+            Rect details = new(box.x, box.y, box.width, 78f);
+            bool hover = Mouse.IsOver(details);
             TrainerUi.DrawCard(box, hovered: hover);
             float labelWidth = Math.Max(0f, box.width - 24f);
             TrainerUi.TextAt(new Rect(box.x + 12f, box.y + 8f, labelWidth - 12f, 21f),
@@ -117,7 +122,9 @@ internal sealed partial class DashboardPanel
                 value ?? "—", TrainerUi.Ink, GameFont.Medium);
             TrainerUi.TextAt(new Rect(box.x + 12f, box.y + 57f, labelWidth, 19f),
                 value is null ? "No data" : detail ?? "", color, GameFont.Tiny);
-            if (Widgets.ButtonInvisible(box)) OpenPage(target, widget);
+            TrainerUi.RegisterTooltip(details, $"View {title.ToLowerInvariant()} details.");
+            if (Widgets.ButtonInvisible(details)) OpenPage(target, widget);
+            DrawShortcut(new Rect(box.x + TrainerUi.Padding, box.y + 79f, labelWidth, 24f), shortcut);
         }
     }
 

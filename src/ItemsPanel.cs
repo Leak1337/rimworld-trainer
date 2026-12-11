@@ -1,3 +1,4 @@
+using System.Globalization;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -7,8 +8,11 @@ namespace RimWorldTrainer;
 internal sealed class ItemsPanel
 {
     public const string SpawnHelp =
-        "Pick an item and quantity, then click a cell on the current map. Items appear on or near that cell.";
+        "Pick an item and quantity or load a preset. Items appear on or near the selected map cell.";
     private const float RowHeight = 32f;
+    private const float SplitWidth = 590f;
+
+    internal static float MinimumHeight(float width) => width >= SplitWidth ? 375f : 404f;
 
     private readonly ThingDef[] catalog = DefDatabase<ThingDef>.AllDefsListForReading
         .Where(ItemSpawn.CanSpawn)
@@ -23,15 +27,16 @@ internal sealed class ItemsPanel
     private ThingDef? selectedItem;
     private ThingDef? selectedMaterial;
     private ThingDef[] materials = [];
-    private string? placementResult;
+    private string? feedback;
 
     public void Draw(Rect bounds, ActionControls controls, Action<Map, ThingDef, ThingDef?, int> beginPlacement)
     {
-        bool split = bounds.width >= 590f;
+        bool split = bounds.width >= SplitWidth;
         const float gap = 12f;
+        float detailHeight = split ? 248f : 214f;
         float detailWidth = split ? Math.Min(292f, bounds.width * 0.39f) : bounds.width;
         float listWidth = split ? bounds.width - detailWidth - gap : bounds.width;
-        float listHeight = split ? bounds.height : bounds.height - 185f - gap;
+        float listHeight = split ? bounds.height : bounds.height - detailHeight - gap;
         Rect catalogBox = new(bounds.x, bounds.y, listWidth, listHeight);
         TrainerUi.DrawCard(catalogBox);
         Rect searchField = new(catalogBox.x + 12f, catalogBox.y + 32f, catalogBox.width - 24f, 30f);
@@ -56,14 +61,14 @@ internal sealed class ItemsPanel
             Math.Max(0f, catalogBox.yMax - listTop - 10f)), matches);
 
         Rect details = split
-            ? new(catalogBox.xMax + gap, bounds.y, detailWidth, 224f)
-            : new(bounds.x, catalogBox.yMax + gap, detailWidth, 185f);
+            ? new(catalogBox.xMax + gap, bounds.y, detailWidth, detailHeight)
+            : new(bounds.x, catalogBox.yMax + gap, detailWidth, detailHeight);
         DrawSpawnControls(details, controls, beginPlacement, split);
     }
 
-    public void RecordPlacementResult(string result) => placementResult = result;
+    public void RecordPlacementResult(string result) => feedback = result;
 
-    public void FinishPlacement() => placementResult ??= "Placement canceled.";
+    public void FinishPlacement() => feedback ??= "Placement canceled.";
 
     private void DrawCatalog(Rect viewport, ThingDef[] items)
     {
@@ -73,7 +78,7 @@ internal sealed class ItemsPanel
             return;
         }
 
-        float rowWidth = viewport.width - (items.Length * RowHeight > viewport.height ? 18f : 0f);
+        float rowWidth = TrainerUi.ScrollContentWidth(viewport, items.Length * RowHeight);
         Widgets.BeginScrollView(viewport, ref scrollPosition, new Rect(0f, 0f, rowWidth, items.Length * RowHeight));
         int first = Math.Max(0, (int)(scrollPosition.y / RowHeight));
         int end = Math.Min(items.Length, first + (int)Math.Ceiling(viewport.height / RowHeight) + 1);
@@ -97,7 +102,7 @@ internal sealed class ItemsPanel
 
     private void Select(ThingDef item)
     {
-        placementResult = null;
+        feedback = null;
         selectedItem = item;
         materials = item.MadeFromStuff
             ? GenStuff.AllowedStuffsFor(item, checkAllowedInStuffGeneration: false)
@@ -126,7 +131,7 @@ internal sealed class ItemsPanel
         if (enteredAmount != amount)
         {
             amount = enteredAmount;
-            placementResult = null;
+            feedback = null;
         }
         int maxQuantity = item is null ? 0 : ItemSpawn.MaxQuantity(item);
         bool validQuantity = int.TryParse(amount, out int quantity) && quantity >= 1 && quantity <= maxQuantity;
@@ -134,14 +139,14 @@ internal sealed class ItemsPanel
         ThingDef? material = selectedMaterial;
         Rect materialButton = vertical ? new(content.x, y + 37f, content.width, 29f) :
             new(amountField.xMax + 8f, y, content.xMax - amountField.xMax - 8f, 29f);
-        if (materials.Length > 0 && TrainerUi.Button(materialButton, material is null ? "Choose material" : $"{material.LabelCap}  ▾"))
+        if (materials.Length > 0 && TrainerUi.MenuButton(materialButton, material is null ? "Choose material" : material.LabelCap))
         {
-            Find.WindowStack.Add(new FloatMenu(materials.Select(option =>
-                new FloatMenuOption(option.LabelCap, () =>
+            TrainerUi.OpenMenu(materials.Select(option =>
+                new TrainerMenuOption(option.LabelCap, () =>
                 {
                     selectedMaterial = option;
-                    placementResult = null;
-                }, option)).ToList()));
+                    feedback = null;
+                }, option)).ToList());
         }
 
         Map? map = TrainerUi.CurrentMap;
@@ -160,7 +165,7 @@ internal sealed class ItemsPanel
         if (controls.Button(ActionIds.SpawnItems, placement, "Choose map cell", SpawnHelp, canSpawn, primary: true) &&
             map is not null && item is not null)
         {
-            placementResult = null;
+            feedback = null;
             beginPlacement(map, item, material, quantity);
             return;
         }
@@ -168,22 +173,70 @@ internal sealed class ItemsPanel
         if (blocked is not null)
         {
             controls.Highlight(ActionIds.SpawnItems, preview);
-            TrainerUi.TextAt(preview, blocked, TrainerUi.TextWarning, GameFont.Tiny);
-            TrainerUi.RegisterTooltip(preview, blocked);
+            TrainerUi.StatusLine(preview, blocked, warning: true, font: GameFont.Tiny);
         }
         else if (item is not null)
         {
             string itemName = ItemSpawn.ItemName(item, material);
             string text = $"Place {quantity} × {itemName} on or near the chosen cell.";
-            TrainerUi.TextAt(preview, text, TrainerUi.TextMuted, GameFont.Tiny);
-            TrainerUi.RegisterTooltip(preview, text);
+            TrainerUi.StatusLine(preview, text, font: GameFont.Tiny);
         }
 
-        if (placementResult is { } result)
+        Rect resultRow = new(content.x, preview.yMax, content.width, 21f);
+        Rect presetsRow = new(content.x, resultRow.yMax + 6f, content.width, 29f);
+        DrawPresets(presetsRow, item, material, quantity, validQuantity);
+        if (feedback is { } result)
         {
-            Rect resultRow = new(content.x, preview.yMax, content.width, 21f);
             TrainerUi.TextAt(resultRow, result, TrainerUi.Ink, GameFont.Tiny);
             TrainerUi.RegisterTooltip(resultRow, result);
         }
+    }
+
+    private void DrawPresets(Rect row, ThingDef? item, ThingDef? material, int quantity, bool validQuantity)
+    {
+        if (TrainerMod.Instance is not { } mod) return;
+        float width = (row.width - TrainerUi.Gap) / 2f;
+        Rect save = new(row.x, row.y, width, row.height);
+        Rect open = new(row.xMax - width, row.y, width, row.height);
+        bool duplicate = item is not null && validQuantity &&
+            mod.ItemPresets.Any(preset => preset.Matches(item, material, quantity));
+        bool canSave = item is not null && validQuantity && (!item.MadeFromStuff || material is not null) && !duplicate;
+        TrainerUi.RegisterTooltip(save, duplicate ? "This selection is already saved." :
+            "Save the selected item, material and amount for use in any colony.");
+        TrainerUi.RegisterTooltip(open, "Load or remove a saved item preset.");
+        if (TrainerUi.Button(save, "Save preset", canSave) && item is not null && mod.SaveItemPreset(item, material, quantity))
+            feedback = "Item preset saved.";
+        if (TrainerUi.MenuButton(open, "Presets", mod.ItemPresets.Count > 0))
+            ShowPresets(mod, remove: false);
+    }
+
+    private void ShowPresets(TrainerMod mod, bool remove)
+    {
+        var options = new List<TrainerMenuOption>();
+        foreach (ItemPreset preset in mod.ItemPresets)
+        {
+            bool available = preset.TryResolve(out ThingDef? item, out ThingDef? material);
+            string label = preset.Label(item, material);
+            if (remove)
+                options.Add(new TrainerMenuOption($"Remove {label}", () =>
+                {
+                    if (mod.RemoveItemPreset(preset)) feedback = "Item preset removed.";
+                }, destructive: true));
+            else
+                options.Add(available
+                    ? new TrainerMenuOption(label, () => LoadPreset(preset))
+                    : new TrainerMenuOption($"{label} (unavailable)", null));
+        }
+        if (!remove) options.Add(new TrainerMenuOption("Remove a preset…", () => ShowPresets(mod, remove: true)));
+        TrainerUi.OpenMenu(options);
+    }
+
+    private bool LoadPreset(ItemPreset preset)
+    {
+        if (!preset.TryResolve(out ThingDef? item, out ThingDef? material)) return false;
+        Select(item);
+        selectedMaterial = material;
+        amount = preset.Quantity.ToString(CultureInfo.CurrentCulture);
+        return true;
     }
 }
