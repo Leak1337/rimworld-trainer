@@ -2,7 +2,7 @@
 
 A single-player, in-game trainer for **RimWorld 1.7.5041 rev1065 (Waylith) on Windows**. Load a colony and click **Trainer** in the bottom bar. The dashboard can stay live while you play. Editing panels pause the game by default.
 
-[Packaged releases](https://github.com/Leak1337/rimworld-trainer/releases) · [Build 1.0.9 from source](#build-from-source) · [Install or update](#install-or-update)
+**[Download RimWorld Trainer 1.0.9 (ZIP)](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.9/RimWorldTrainer.zip)** · [Release notes](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.9) · [All releases](https://github.com/Leak1337/rimworld-trainer/releases) · [Build 1.0.9 from source](#build-from-source) · [Install or update](#install-or-update)
 
 ## What's new in 1.0.9
 
