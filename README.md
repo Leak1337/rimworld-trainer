@@ -1,8 +1,18 @@
-# RimWorld Trainer
+# RimWorld Trainer 1.0.9
 
-**[Download RimWorld Trainer 1.0.7](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.7/RimWorldTrainer.zip)** · [Release notes](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.7) · [All releases](https://github.com/Leak1337/rimworld-trainer/releases)
+A single-player, in-game trainer for **RimWorld 1.7.5041 rev1065 (Waylith) on Windows**. Load a colony and click **Trainer** in the bottom bar. The dashboard can stay live while you play. Editing panels pause the game by default.
 
-An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load a colony and click **Trainer** in the bottom bar. The live dashboard can run while the game is playing. The editing panels pause the game by default.
+[Packaged releases](https://github.com/Leak1337/rimworld-trainer/releases) · [Build 1.0.9 from source](#build-from-source) · [Install or update](#install-or-update)
+
+## What's new in 1.0.9
+
+- The trainer and colonist editor resize and reposition when the game resolution changes. Both use the game's UI scale and leave room for the learning helper when it appears.
+- Short windows use a compact header. Hover over the title to see the game version and active expansions.
+- The item spawner gives the amount label more room and expands the placement panel on wide screens.
+
+Automated tests covered 1280 × 720, 1280 × 800, 1366 × 768, 1600 × 900 and 1920 × 1080 with all five DLCs enabled. Each size was checked with the learning helper on and off, in both pinned and normal mode.
+
+## Features
 
 | Feature | What it does |
 | --- | --- |
@@ -22,7 +32,7 @@ An in-game trainer for single-player **RimWorld 1.7 (Waylith)** on Windows. Load
 
 ## Compatibility
 
-Trainer 1.0.7 is built against the **RimWorld 1.7.5021 rev1365** Windows game assemblies. The download bundles Harmony 2.4.3 with its license. DLC panels appear for active expansions. The item catalog lists supported haulable items and uses the game's loaded item definitions.
+Trainer 1.0.9 is built against the **RimWorld 1.7.5041 rev1065** Windows game assemblies. The ZIP bundles Harmony 2.4.3 with its license. DLC panels appear for active expansions. The item catalog lists supported haulable items and uses the game's loaded item definitions.
 
 ## Dashboard
 

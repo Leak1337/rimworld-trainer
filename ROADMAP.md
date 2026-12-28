@@ -1,6 +1,14 @@
 # RimWorld Trainer roadmap
 
-## Current release
+## Version 1.0.9
+
+The trainer and colonist editor resize with the game and leave space for the learning helper. Automated tests exercised 20 layout combinations from 1280 x 720 to 1920 x 1080 and five resolution changes on RimWorld 1.7.5041 rev1065.
+
+## Compatibility build 1.0.8
+
+Built against **RimWorld 1.7.5041 rev1065** on Windows with zero warnings and errors. The extracted ZIP passed 89 headless checks with all five DLCs, including 115 UI draw passes and World & events actions. The copied colony save remained byte-identical.
+
+## Published release 1.0.7
 
 - **1.0.7** includes Combat & defense, World & events, reusable item presets, Dashboard shortcuts and expanded tools for all five DLCs. [Release notes and download](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.7)
 - The Release build passed with zero warnings and errors. The ZIP contains the mod manifest, trainer and Harmony assemblies, trainer definitions, license files and source attribution.

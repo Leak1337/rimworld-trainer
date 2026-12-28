@@ -34,7 +34,7 @@ internal sealed class ItemsPanel
         bool split = bounds.width >= SplitWidth;
         const float gap = 12f;
         float detailHeight = split ? 248f : 214f;
-        float detailWidth = split ? Math.Min(292f, bounds.width * 0.39f) : bounds.width;
+        float detailWidth = split ? Math.Min(400f, bounds.width * 0.39f) : bounds.width;
         float listWidth = split ? bounds.width - detailWidth - gap : bounds.width;
         float listHeight = split ? bounds.height : bounds.height - detailHeight - gap;
         Rect catalogBox = new(bounds.x, bounds.y, listWidth, listHeight);
@@ -125,8 +125,9 @@ internal sealed class ItemsPanel
         TrainerUi.GroupHeading(selection, item is null ? "Placement" : (string)item.LabelCap);
 
         float y = content.y + 34f;
-        TrainerUi.TextAt(new Rect(content.x, y, 58f, 29f), "Amount", TrainerUi.TextMuted);
-        Rect amountField = new(content.x + 63f, y, 64f, 29f);
+        float labelWidth = Math.Min(86f, content.width * 0.38f);
+        TrainerUi.TextAt(new Rect(content.x, y, labelWidth, 29f), "Amount", TrainerUi.TextMuted);
+        Rect amountField = new(content.x + labelWidth + 6f, y, 64f, 29f);
         string enteredAmount = TrainerUi.TextField(amountField, amount, 5);
         if (enteredAmount != amount)
         {

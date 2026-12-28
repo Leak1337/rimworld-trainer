@@ -5,7 +5,7 @@ using Verse;
 
 namespace RimWorldTrainer;
 
-internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerUi.WindowDrawing)
+internal sealed class PawnEditorWindow(Map map, Pawn? initial) : AdaptiveTrainerWindow
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static PawnProfileTemplate? copied;
@@ -23,8 +23,6 @@ internal sealed class PawnEditorWindow(Map map, Pawn? initial) : Window(TrainerU
     private Vector2 rosterScroll;
     private string result = "";
     private float refreshAfter;
-
-    public override Vector2 InitialSize => new(Math.Min(1060, UI.screenWidth), Math.Min(750, UI.screenHeight));
 
     public override void PreOpen()
     {

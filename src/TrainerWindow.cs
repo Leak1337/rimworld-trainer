@@ -4,7 +4,7 @@ using Verse;
 
 namespace RimWorldTrainer;
 
-internal sealed class TrainerWindow : Window
+internal sealed class TrainerWindow : AdaptiveTrainerWindow
 {
     private enum Section { Dashboard, BasicCheats, Combat, World, Colony, Items, Colonists, Research, Construction, Royalty, Ideology, Biotech, Anomaly, Odyssey, Favorites, Functions, Checkpoints }
 
@@ -80,7 +80,6 @@ internal sealed class TrainerWindow : Window
     private readonly bool pinned = TrainerMod.Instance?.Dashboard.Pinned == true;
 
     public TrainerWindow(KeyBindingDef? hotkey, ItemsPanel? placementDraft = null, bool openWorld = false)
-        : base(TrainerUi.WindowDrawing)
     {
         this.hotkey = hotkey;
         dashboard = new DashboardPanel(OpenColonist, OpenAction,
@@ -102,8 +101,13 @@ internal sealed class TrainerWindow : Window
         forcePause = activeSection != Section.Dashboard;
     }
 
-    public override Vector2 InitialSize => new(Math.Min(pinned ? 960f : 1110f, UI.screenWidth),
-        Math.Min(pinned ? 660f : 760f, UI.screenHeight));
+    protected override bool IsPinned => pinned;
+
+    public override void Notify_ResolutionChanged()
+    {
+        base.Notify_ResolutionChanged();
+        revealNavigation = true;
+    }
 
     public override void PostClose()
     {
@@ -113,10 +117,11 @@ internal sealed class TrainerWindow : Window
 
     public override void DoWindowContents(Rect bounds)
     {
-        float bodyTop = bounds.y + HeaderHeight + TrainerUi.Gap;
-        DrawHeader(new Rect(bounds.x, bounds.y, bounds.width, HeaderHeight));
+        float headerHeight = bounds.height < 630f ? 39f : HeaderHeight;
+        float bodyTop = bounds.y + headerHeight + TrainerUi.Gap;
+        DrawHeader(new Rect(bounds.x, bounds.y, bounds.width, headerHeight));
         if (bounds.yMax <= bodyTop) return;
-        float navigationWidth = Math.Min(Math.Clamp(bounds.width * 0.26f, 164f, 214f), bounds.width * 0.42f);
+        float navigationWidth = Math.Min(Math.Clamp(bounds.width * 0.2f, 158f, 230f), bounds.width * 0.42f);
         DrawNavigation(new Rect(bounds.x, bodyTop, navigationWidth, bounds.yMax - bodyTop));
         float contentX = bounds.x + navigationWidth + TrainerUi.Gap;
         Rect content = new(contentX, bodyTop, bounds.xMax - contentX, bounds.yMax - bodyTop);
@@ -182,7 +187,7 @@ internal sealed class TrainerWindow : Window
 
     private void DrawHeader(Rect header)
     {
-        float buttonY = header.y + 9f;
+        float buttonY = header.y + MathF.Floor((header.height - TrainerUi.ControlHeight) / 2f);
         Rect close = new(header.xMax - TrainerUi.ControlHeight, buttonY, TrainerUi.ControlHeight, TrainerUi.ControlHeight);
         Rect tooltips = new(close.x - 116f, buttonY, 108f, close.height);
         float titleWidth = tooltips.x - header.x - TrainerUi.Gap;
@@ -190,8 +195,14 @@ internal sealed class TrainerWindow : Window
         string version = $"RimWorld {VersionControl.CurrentVersionStringWithRev}";
         if (hotkey is not null && hotkey.MainKey != KeyCode.None) version += $"  ·  {hotkey.MainKeyLabel}";
         Rect versionRow = new(header.x, header.y + 31f, titleWidth, 18f);
-        TrainerUi.TextAt(versionRow, version, TrainerUi.TextMuted, GameFont.Tiny);
-        TrainerUi.RegisterTooltip(versionRow, $"Active DLCs: {ActiveExpansions()}");
+        if (header.height >= HeaderHeight)
+        {
+            TrainerUi.TextAt(versionRow, version, TrainerUi.TextMuted, GameFont.Tiny);
+            TrainerUi.RegisterTooltip(versionRow, $"Active DLCs: {ActiveExpansions()}");
+        }
+        else
+            TrainerUi.RegisterTooltip(new Rect(header.x, header.y, titleWidth, header.height),
+                $"{version}\nActive DLCs: {ActiveExpansions()}");
 
         if (TrainerMod.Instance is { } mod)
         {
@@ -354,6 +365,7 @@ internal sealed class TrainerWindow : Window
         float rowsHeight = GroupHeight(QuickSections) + GroupHeight(ColonySections);
         if (expansionSections.Length > 0) rowsHeight += GroupHeight(expansionSections);
         float rowWidth = TrainerUi.ScrollContentWidth(viewport, rowsHeight);
+        navigationScroll.y = Math.Clamp(navigationScroll.y, 0f, Math.Max(0f, rowsHeight - viewport.height));
         Widgets.BeginScrollView(viewport, ref navigationScroll, new Rect(0f, 0f, rowWidth, rowsHeight));
         float y = 0f;
         Rect? selectedRow = null;
