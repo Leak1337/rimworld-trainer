@@ -31,17 +31,93 @@ Automated layout checks covered five resolutions from 1280 × 720 to 1920 × 108
 
 ## Features
 
-| Area | What you can do |
+All features are grouped below so you can see exactly what the trainer offers without opening the detailed reference. Individual actions can still depend on the selected pawn, active map, loaded content and native game requirements.
+
+### Dashboard & colony management
+
+| Area | Available tools |
 | --- | --- |
-| **Live dashboard** | Monitor colonists, food, power, threats and other colony metrics; customize widgets and resource alerts. |
-| **Basic cheats** | Toggle 12 separate rules for colonist needs, construction, crafting, research, carrying and electricity. |
-| **Colonist editor** | Edit individual or multiple colonists, lock values, create automation rules, copy equipment and save reusable profiles. |
-| **Items & colony tools** | Place items with selected materials and quantities, save presets, repair buildings, recharge batteries and clean the Home area. |
-| **Combat & defense** | Toggle seven separate combat rules, preview defeating visible enemies or capture eligible pawns. |
-| **World & events** | Trigger raids or traders, set weather, temperature and calendar, change faction relations, teleport or reveal the current map. |
-| **Research & construction** | Finish eligible research and building plans through dedicated controls. |
-| **DLC tools** | Manage Empire titles, fluid ideology progress, mech groups, genes, Anomaly research and gravship launch readiness. |
-| **Checkpoints** | Create timestamped checkpoint saves in colonies that allow manual saving. |
+| **Live Overview** | People, Stock, Operations and System drill-down; live colonist, food, power and threat metrics; colonist roster with direct editor access. |
+| **Colony monitoring** | Needs, resources and stock trends, player-set reserves, food supply, power, research, buildings, weather and performance. |
+| **Planning & analysis** | Colony Score, Smart Colony Analyzer, threat level, configurable Smart Alerts, colony minimap, enemy radar and save-snapshot comparisons. |
+| **Session & settings** | Session timer, cheat counter, notification center, supported undo history, recent saves, automation monitor, current game/map connection status, DLC overview and declared mod compatibility metadata. |
+| **Customization** | Movable, resizable and hideable widgets; custom metrics; compact layout, pinned dashboard, function search, favorites and English tooltips. |
+| **Automatic profiles** | Colonist care, battery reserve and combined colony support profiles; disabled until selected. |
+
+### Basic cheats (12 independent rules)
+
+| Colonist protection & needs | Work & utilities |
+| --- | --- |
+| God Mode | Instant construction |
+| Infinite food | Instant research |
+| No fatigue | Instant crafting |
+| Maximum mood | Unlimited carrying |
+| No pain | Unlimited electricity |
+| No diseases | |
+| No mental breaks | |
+
+These switches start off in new and unconfigured saves. Crafting still needs its ingredients, and research/construction respect the applicable prerequisites.
+
+### Items, colony, research & saves
+
+- **Item spawner:** Search by name or internal ID; select item, material and quantity; place on the map; save, load and remove reusable item presets.
+- **Buildings and utilities:** Repair selected player-owned buildings, recharge batteries (including disconnected batteries), and clean the Home area.
+- **Colonist quick actions:** Heal temporary injuries, refill needs, set an enabled skill's base level and change its passion.
+- **Research:** Finish the active regular project once its requirements are met.
+- **Construction:** Preview and finish eligible selected blueprints and unfinished frames with a valid builder and site.
+- **Checkpoints:** Create separate timestamped saves and restore through the native Load game screen (not available when manual saves are disabled).
+
+### Colonist editor — individual & batch editing
+
+Select one or several free colonists on the current map. Edit applicable fields, inspect original and live values, lock supported fields, or manage saved profiles. Some actions operate on the selected pawn only; others apply to multiple eligible targets.
+
+| Editor category | Fields & actions |
+| --- | --- |
+| **Identity** | First name, last name, nickname, biological/chronological age, gender, personal title, body type, head type, hair style/color, skin color, beard, face/body tattoos, childhood/adulthood backstories, traits and faction changes. |
+| **Skills** | Base level, XP toward next level, XP today, passion, minimum skill level, prevent skill decay and learning multiplier. |
+| **Needs and mood** | Editable need levels, automatic refill and threshold, full rest/recreation/comfort/beauty, prevent/end mental breaks, remove negative memories, add positive memories, start inspirations and edit existing drug tolerance. |
+| **Health** | Prevent death and aging, prevent blood loss, suppress dependency/withdrawal, heal fresh injuries automatically, pain sensitivity, immunity gain, natural healing, toxic resistance and capacity multipliers; inspect/restore body parts, install compatible implants or replacements, remove conditions, diseases, infections, addictions, withdrawal and existing blood loss. |
+| **Work and schedule** | Override disabled work/skill tags, suppress fleeing, global and per-stat work multipliers, product quality offset, work priorities, single work type/activity focus, 24-hour schedule, stop/finish current activity, advance supported work steps, assign target work, give supported manual jobs and teleport to a map cell. |
+| **Combat** | Per-pawn God Mode and one-hit kill, automatic drafted healing, melee/ranged/incoming/fire damage, weapon range, ranged cooldown, armor penetration, shooting accuracy, dodge, aiming time and stun-duration multipliers. |
+| **Equipment** | Prevent passive apparel wear, unlimited carrying and capacity multiplier; edit/drop/repair carried items, stack size, quality, supported material and taint; add inventory items, equip/replace weapons and apparel, copy gear between pawns, save/equip/import equipment sets (file or clipboard). |
+| **Advanced** | Edit existing immunity progress, supported ability cooldowns, existing health-condition severity and fixed loaded pawn stats; inspect loaded abilities. |
+| **Automation** | Create per-colonist trigger/action/cooldown rules and apply compatible rules to multiple colonists. |
+
+**Profile and roster tools:** Compare original/live values, Apply, Lock/Unlock, Copy/Paste compatible fields, Undo/Redo supported changes, Reset profile, Templates/JSON file and clipboard import/export, Spawn colonist, Duplicate including supported gear/genes/health and optional relationship copying; paused editing or Live updates.
+
+### Combat & defense
+
+| Persistent rules | Direct map actions |
+| --- | --- |
+| One Hit Kill | Kill all enemies — preview visible hostiles first. |
+| Rapid Fire | Instant capture — preview eligible visible enemies; a suitable free prisoner bed is required. |
+| Perfect Aim | |
+| No Friendly Fire | |
+| Instant Reload | |
+| Infinite Shield | |
+| Indestructible Buildings | |
+
+Combat rules respect their supported scope. Instant Reload still consumes ammunition; Perfect Aim still respects targeting and line of sight.
+
+### World & events
+
+- **Raids:** Start a raid with selected threat points; block automatic hostile raids.
+- **Environment:** Set weather; apply/reset map temperature offset; set local hour; set local season; extinguish all fires.
+- **Trade & faction relations:** Spawn a trade caravan or an orbital trader; change faction relationships.
+- **Map tools:** Teleport colonist; reveal the current map.
+- **Simulation:** Select simulation speed up to 5× while preserving the pause state.
+
+### Expansion features
+
+The following tools appear only when their respective DLC is active. The colonist editor also checks each pawn's eligibility; not every field/action applies to every pawn.
+
+| DLC | Colony/expansion panel | Additional colonist editor tools |
+| --- | --- | --- |
+| **Royalty** | Empire title progress, next rank and missing honor, title/ceremony/throne-room/apparel/bedroom requirements; grant 5 honor; refill psyfocus for eligible colonists. | Edit psyfocus and neural heat, set psylink level, unlock a psycast, grant or change royal titles. |
+| **Ideology** | Fluid ideoligion reform progress and requirements; fill missing development points; restore certainty. | Edit ideology, certainty and certainty-loss multiplier; assign/remove ideology roles; run a conversion attempt. |
+| **Biotech** | Inspect mechanitor control groups, mechs and bandwidth; reassign mechs; set group work mode; one-time +20 bandwidth boost; add/remove eligible xenogenes. | Displayed xenotype, eligible xenogene and inherited-gene editing, replace a xenotype's package, mechanitor bandwidth bonus, hemogen, fertility multiplier, eligible pregnancy start/edit/removal, and child growth points. |
+| **Anomaly** | Basic/advanced knowledge project overview, discovery/availability filters, knowledge and prerequisites, finish eligible selected basic/advanced research. | Transform into/revert an eligible ghoul, remove Anomaly conditions, add/remove supported Anomaly abilities. |
+| **Odyssey** | Gravship launch-blockers checklist and initial fuel shortfall; refill connected functioning tanks. | Applicable pawn stats (effective value, multiplier and fixed value), inspect Odyssey stats, take off/land where valid and edit supported flight timers. |
 
 Most persistent rules begin disabled unless you previously enabled them in the current save. Quick actions affect the chosen target or map. The trainer shows prerequisites and asks for confirmation on supported destructive actions.
 
