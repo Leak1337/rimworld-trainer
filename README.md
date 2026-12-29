@@ -46,15 +46,12 @@ All features are grouped below so you can see exactly what the trainer offers wi
 
 ### Basic cheats (12 independent rules)
 
-| Colonist protection & needs | Work & utilities |
+| Category | Independent toggles |
 | --- | --- |
-| God Mode | Instant construction |
-| Infinite food | Instant research |
-| No fatigue | Instant crafting |
-| Maximum mood | Unlimited carrying |
-| No pain | Unlimited electricity |
-| No diseases | |
-| No mental breaks | |
+| **Health & protection** | God Mode · No pain · No diseases |
+| **Needs & mental state** | Infinite food · No fatigue · Maximum mood · No mental breaks |
+| **Work & progression** | Instant construction · Instant research · Instant crafting |
+| **Carrying & power** | Unlimited carrying · Unlimited electricity |
 
 These switches start off in new and unconfigured saves. Crafting still needs its ingredients, and research/construction respect the applicable prerequisites.
 
