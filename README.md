@@ -1,151 +1,359 @@
-# RimWorld Trainer 1.0.9
+# RimWorld Trainer
 
-A single-player, in-game trainer for **RimWorld 1.7.5041 rev1065 (Waylith) on Windows**. Load a colony and click **Trainer** in the bottom bar. The dashboard can stay live while you play. Editing panels pause the game by default.
+<div align="center">
 
-**[Download RimWorld Trainer 1.0.9 (ZIP)](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.9/RimWorldTrainer.zip)** · [Release notes](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.9) · [All releases](https://github.com/Leak1337/rimworld-trainer/releases) · [Build 1.0.9 from source](#build-from-source) · [Install or update](#install-or-update)
+[![Download RimWorld Trainer v1.0.9](https://img.shields.io/badge/Download-v1.0.9%20ZIP-238636?style=for-the-badge)](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.9/RimWorldTrainer.zip)
 
-## What's new in 1.0.9
+**[Direct download — RimWorldTrainer.zip](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.9/RimWorldTrainer.zip)** · [Nexus Mods](https://www.nexusmods.com/rimworld/mods/907) · [Release notes](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.9) · [All releases](https://github.com/Leak1337/rimworld-trainer/releases)
 
-- The trainer and colonist editor resize and reposition when the game resolution changes. Both use the game's UI scale and leave room for the learning helper when it appears.
+[Features](#features) · [Installation](#installation--updates) · [Controls](#keyboard-shortcuts) · [Troubleshooting](#compatibility--troubleshooting) · [Development](#development) · [License](#license--attribution)
+
+</div>
+
+An in-game, single-player trainer for RimWorld. Keep an eye on your colony through a live dashboard, manage individual colonists, spawn supplies, deal with construction and research, or change the rules of your colony when you choose. Everything is available from the game's own **Trainer** button — no separate trainer application to run.
+
+| | |
+| --- | --- |
+| **Trainer version** | [v1.0.9](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.9) |
+| **Tested game build** | RimWorld 1.7.5041 rev1065 (Waylith) |
+| **Platform / mode** | Windows / single-player |
+| **Open the menu** | **Trainer** on the bottom bar or <kbd>Pause</kbd> (rebindable) |
+| **Expansions** | Base game and dedicated tools for active Royalty, Ideology, Biotech, Anomaly and Odyssey DLCs |
+| **Dependency** | Harmony 2.4.3 is included in the release ZIP |
+
+## What's new in v1.0.9
+
+- The trainer and colonist editor adapt their size and position when the game resolution changes, taking the game's UI scale and learning helper into account.
 - Short windows use a compact header. Hover over the title to see the game version and active expansions.
-- The item spawner gives the amount label more room and expands the placement panel on wide screens.
+- The item spawner has more space for the amount label and placement controls on wide screens.
 
-Automated tests covered 1280 × 720, 1280 × 800, 1366 × 768, 1600 × 900 and 1920 × 1080 with all five DLCs enabled. Each size was checked with the learning helper on and off, in both pinned and normal mode.
+Automated layout checks covered five resolutions from 1280 × 720 to 1920 × 1080 with all five DLCs enabled. See [Compatibility & troubleshooting](#compatibility--troubleshooting) for the exact validation scope.
 
 ## Features
 
-| Feature | What it does |
+| Area | What you can do |
 | --- | --- |
-| Live dashboard | Follow colonists, food, power and threats. Arrange widgets and configure resource alerts. |
-| Basic cheats | Toggle twelve rules covering colonist needs, construction, crafting, research, carrying and electricity. |
-| Colonist editor | Edit one or more colonists, lock values, and save reusable profiles or automation rules. |
-| Colony tools | Spawn items from saved presets, repair buildings, recharge batteries, and create checkpoint saves. |
-| Combat & defense | Set combat rules and preview capture or enemy defeat on the current map. |
-| World & events | Manage raids, weather, the calendar, traders, fires, factions, and map actions. |
-| DLC tools | Access dedicated tools for active Royalty, Ideology, Biotech, Anomaly and Odyssey expansions. |
+| **Live dashboard** | Monitor colonists, food, power, threats and other colony metrics; customize widgets and resource alerts. |
+| **Basic cheats** | Toggle 12 separate rules for colonist needs, construction, crafting, research, carrying and electricity. |
+| **Colonist editor** | Edit individual or multiple colonists, lock values, create automation rules, copy equipment and save reusable profiles. |
+| **Items & colony tools** | Place items with selected materials and quantities, save presets, repair buildings, recharge batteries and clean the Home area. |
+| **Combat & defense** | Toggle seven separate combat rules, preview defeating visible enemies or capture eligible pawns. |
+| **World & events** | Trigger raids or traders, set weather, temperature and calendar, change faction relations, teleport or reveal the current map. |
+| **Research & construction** | Finish eligible research and building plans through dedicated controls. |
+| **DLC tools** | Manage Empire titles, fluid ideology progress, mech groups, genes, Anomaly research and gravship launch readiness. |
+| **Checkpoints** | Create timestamped checkpoint saves in colonies that allow manual saving. |
 
-## Install or update
+Most persistent rules begin disabled unless you previously enabled them in the current save. Quick actions affect the chosen target or map. The trainer shows prerequisites and asks for confirmation on supported destructive actions.
 
-1. Close RimWorld and extract `RimWorldTrainer.zip` into the `Mods` folder next to `RimWorld.exe`. The resulting path should be `Mods/RimWorldTrainer/About/About.xml`. For an update, replace the existing `RimWorldTrainer` folder.
-2. Start the game, enable **RimWorld Trainer** in the main menu under **Mods**, and restart if prompted.
-3. Load a colony and click **Trainer** in the bottom bar. Press **Esc** or right-click to cancel map targeting.
+## Installation & updates
 
-## Compatibility
+<a id="install-or-update"></a>
 
-Trainer 1.0.9 is built against the **RimWorld 1.7.5041 rev1065** Windows game assemblies. The ZIP bundles Harmony 2.4.3 with its license. DLC panels appear for active expansions. The item catalog lists supported haulable items and uses the game's loaded item definitions.
+1. Close RimWorld and back up your colony.
+2. Download [RimWorldTrainer.zip](https://github.com/Leak1337/rimworld-trainer/releases/download/v1.0.9/RimWorldTrainer.zip) from GitHub or the [Nexus Mods page](https://www.nexusmods.com/rimworld/mods/907).
+3. Extract the **RimWorldTrainer** folder into the game's `Mods` folder, next to `RimWorld.exe`. The resulting structure should look like this:
 
-## Dashboard
+   ```text
+   RimWorld/
+   └── Mods/
+       └── RimWorldTrainer/
+           ├── About/
+           │   ├── About.xml
+           │   └── Harmony-LICENSE.txt
+           ├── Assemblies/
+           │   ├── RimWorldTrainer.dll
+           │   └── 0Harmony.dll
+           ├── Defs/
+           ├── LICENSE
+           └── NOTICE
+   ```
 
-The trainer opens on the **Overview** tab with four live metrics, the colony map, and the colonist roster. Click a metric to jump to details in **People**, **Stock**, or **Operations**. **System** contains performance, saves, and session history. Use **Edit layout** to drag widgets by their headings, resize or hide them with their menus, and create widgets from selected metrics. Layout and thresholds are stored in the trainer settings. **Options** includes compact spacing and a pin over the in-game UI.
+4. Start RimWorld, enable **RimWorld Trainer** in the main menu under **Mods**, and restart if prompted.
+5. Load a colony and click **Trainer** on the bottom bar. Start with **Overview** or use **Find a function** to jump directly to a tool.
 
-Use the **›** buttons under the Overview metrics and in widget headings to jump directly to the matching trainer control. The destination shows any required selection, input, or confirmation.
+**Updating:** Close the game and replace the old `Mods/RimWorldTrainer` folder with the newly extracted folder. Avoid leaving duplicate copies of the trainer in the Mods directory. Confirm the trainer version and game build before loading a colony.
 
-Quick actions act on the map or the selected target. Clicking a colonist in the live roster opens the character editor. The resource monitor uses net stock movement for trends and forecasts. Player-set minimums override automatic reserves. Resource trends use samples saved with each home map.
+> [!IMPORTANT]
+> Use a backed-up colony, especially before mass edits, calendar changes, duplication or destructive actions. Some changes are permanent once you save the colony. Session undo is not a full save restore.
 
-Profiles are off by default and can enable automatic needs refills or battery charging. The selected profile is saved with the colony. The action counter, notification center and undo history cover the current session. Undo supports skill levels and passions while the target still matches the recorded change. Save comparisons require a dashboard snapshot for the same map, recorded by Trainer 1.0.1 or later.
+## Keyboard shortcuts
 
-The minimap and enemy radar use visible map cells and enemies. The mod monitor reads declared compatibility metadata. The Colony Score and Smart Colony Analyzer use explicit rules for stock, health, security, power and building condition.
+| Control | Action |
+| --- | --- |
+| <kbd>Pause</kbd> | Opens the trainer. Change this binding under **Main tabs → Toggle trainer tab** in RimWorld's keyboard configuration. |
+| <kbd>Enter</kbd> | Opens the first available result when the trainer's function search field is focused. |
+| <kbd>Esc</kbd> / right-click | Cancels map-cell targeting. |
 
-See the [project roadmap](ROADMAP.md) for release checks and planned improvements.
+Use the **Trainer** bottom-bar button if your Pause binding conflicts with another mod or keyboard action. The dashboard can stay live while you play; editing panels pause the game by default. The colonist editor also supports **Live updates**.
 
-## Basic cheats
+## Feature reference
 
-Open **Trainer → Basic cheats** to toggle twelve rules individually. All rules start off in new and existing saves. Saving the colony also saves the switches.
+The sections below explain the individual tools and their important limits. Expand the details you need.
 
-- God Mode protects free colonists from damage and death. Infinite food keeps them fed and maintains a small reserve of simple meals on inhabited home maps. Fatigue, mood, pain, disease and mental breaks each have their own switch.
-- Instant construction completes eligible plans using the trainer's normal construction rules. Instant research completes selected projects once they meet their requirements. Instant crafting uses the normal production flow and its ingredients.
-- Unlimited carrying supports full native hauling stacks and removes practical caravan weight limits. Unlimited electricity supplies connected colony equipment and bypasses electrical outages on home maps.
+<details>
+<summary><strong>Dashboard, search, favorites & resource monitoring</strong></summary>
 
-## Trainer tools
+### Dashboard
 
-### World & events
+The trainer opens on **Overview** with four live metrics, a colony map and the colonist roster. Click a metric to drill down into **People**, **Stock** or **Operations**. **System** contains performance, saves and session history.
 
-Start hostile raids with selected threat points or block automatic hostile raid incidents. Choose map weather, apply a persistent outdoor temperature offset, and advance the world calendar to a local hour or season. You can also spawn trade caravans or orbital traders, extinguish fires, change faction relations, teleport a colonist, reveal the active map, or multiply the running simulation speed. Map actions use the current map. The raid block and speed multiplier are saved with the colony.
+- **Edit layout** moves widgets by their headings, resizes or hides them through their menus and creates widgets for selected metrics. **Options** provides compact spacing and a pin over the in-game UI.
+- **Quick actions** affect the map or selected target. The **›** buttons under Overview metrics and widget headings jump to the matching control and show any required input, selection or confirmation. Clicking a colonist on the roster opens the character editor.
+- **Resource monitoring** calculates trends from net stock movement. Player-set minimums override automatic reserves; samples are saved with each home map.
+- **Profiles** are off by default. Optional profiles automatically refill colonist needs or recharge batteries. Your active profile is saved with the colony.
+- **Session history and notifications** track recent actions. Dashboard undo supports skill levels and passions while the target still matches the recorded change. Save comparisons require a dashboard snapshot for the same map recorded by Trainer 1.0.1 or later.
+- **Minimap and enemy radar** use visible cells and enemies. The mod monitor reads declared compatibility metadata. Colony Score and Smart Colony Analyzer use explicit stock, health, security, power and building-condition rules; they do not prove compatibility with every mod.
 
-### Combat & defense
+Use **All functions** to browse the base-game tools and active expansions. Search by an action name (for example **Rapid Fire**, **Trade caravan** or **Reveal current map**), then select the result. **Pin** keeps an available action in **Favorites** across play sessions. Searching for an action or opening a shortcut focuses its existing control; it does not execute it. If the required map, pawn or another prerequisite is missing, the trainer explains why the action is unavailable.
 
-**Combat & defense** has seven independent rules saved per colony. Instant Reload shortens the native reload action for supported equipment and still uses ammunition. Infinite Shield reduces shield depletion on compatible equipment. Perfect Aim directs projectiles toward the intended target and still respects targeting and line of sight.
+English tooltips describe an action's scope and side effects. **Tooltips on/off** in the upper-right corner is remembered across reopenings and game restarts.
 
-**Kill all enemies** and **Instant capture** show a confirmation for visible enemies on the current map. Selecting a visible enemy limits capture to that pawn. **Instant capture** is unavailable when the selected enemy cannot be captured or no eligible target has a suitable free prisoner bed.
+</details>
 
-The trainer uses the dashboard's visual style throughout the menu. Basic cheats are grouped by purpose, the item catalog has a dedicated placement panel, and the colonist editor shows field names, values, and locks in separate columns.
+<details>
+<summary><strong>Basic cheats — all 12 rules</strong></summary>
 
-The **Colony** panel shows the active map, the number of free colonists on it, and the current selection count. The sidebar groups shortcuts under **Quick access**, base-game actions under **Colony tools**, and active DLC panels under **Expansions**. Use **Find a function** to jump to a matching action, or press **Enter** in the search field to open the first available result.
+### Basic cheats
 
-Press **Pause** to open the trainer. Change this shortcut in RimWorld's keyboard configuration under **Main tabs → Toggle trainer tab**. **All functions** lists base-game actions and tools from active expansions. Select **Pin** next to an available action to keep a shortcut in **Favorites** across play sessions. Search results and favorites highlight the matching control or the prerequisite that needs attention.
+Open **Trainer → Basic cheats**. Each rule is independent and is saved with the colony.
 
-Search and favorites include every action in **Combat & defense** and **World & events**. Search for a name such as **Rapid Fire**, **Trade caravan**, or **Reveal current map** to jump to that control. If a map, colonist, or other prerequisite is missing, the trainer shows the reason beside the control.
+| Rule | Effect |
+| --- | --- |
+| God Mode | Protects free colonists from damage and death. |
+| Infinite food | Keeps free colonists fed and maintains a small reserve of simple meals on inhabited home maps. |
+| No fatigue | Keeps colonists' rest full. |
+| Maximum mood | Keeps colonists' mood full. |
+| No pain | Suppresses pain from injuries or illness. |
+| No diseases | Prevents or clears supported illnesses on free colonists. |
+| No mental breaks | Prevents new mental breaks on free colonists. |
+| Instant construction | Finishes eligible plans using the trainer's construction rules on player home maps. |
+| Instant research | Finishes selected projects once the usual requirements are met. |
+| Instant crafting | Speeds production through the game's normal workflow; ingredients are still needed. |
+| Unlimited carrying | Supports full native hauling stacks and removes practical caravan weight limits. |
+| Unlimited electricity | Supplies connected colony equipment and bypasses electrical outages on home maps. |
 
-Hover over an action to see its scope and side effects in English. Use **Tooltips on/off** in the upper-right corner to hide or show trainer help. The setting is remembered when you reopen the trainer or restart the game.
+New and previously unconfigured saves begin with all rules switched off. Disabled rules leave normal behavior in place.
 
-### Colony
+</details>
 
-- **Repair selected buildings** restores the hit points of selected, player-owned buildings. Mechanical breakdowns still require repair.
-- **Recharge batteries** fills player-owned batteries on the current map, including disconnected batteries.
-- **Clean Home area** clears filth inside the Home area. Items and filth outside the area stay in place.
-
-### Items
-
-Search by the item's display name or internal ID. Choose an amount and, when available, a material. Click **Choose map cell**, then select a cell. The trainer returns to **Items** after placement or cancellation, keeps the selection, and reports how many items were placed.
-
-Use **Save preset** to keep the current item, material and amount across colonies and restarts. Open **Presets** to load a selection or choose **Remove a preset…**. Loading fills the placement panel so you can review or adjust the selection before choosing a cell. Presets that require missing item or material definitions appear as unavailable and can still be removed.
-
-### Checkpoints
-
-Open **Trainer → Checkpoints → Save checkpoint** and confirm the filename to create a separate timestamped save. To restore it, select **Load game** in RimWorld and choose the matching **Trainer checkpoint** entry. Checkpoints require a colony that allows manual saves.
+<details>
+<summary><strong>Colonists — healing, skills, editing, templates & automation</strong></summary>
 
 ### Colonists
 
-Open **Trainer → Colonists** and choose a free colonist on the current map. If one colonist was selected when you opened the trainer, the panel uses them as the starting target.
+In **Trainer → Colonists**, select a free colonist on the current map. If one colonist was selected when the trainer opened, that pawn becomes the initial target.
 
-- **Heal injuries** removes temporary injuries. Scars, missing body parts, and illnesses remain.
-- **Refill needs** tops up food, rest, recreation, and comfort.
-- **Set level** changes a single enabled skill's base level from 0 to 20 and resets progress toward its next level. The panel shows the effective level separately so aptitude bonuses and penalties remain visible.
-- **Set skill passion** changes the selected enabled skill to no, minor, or major passion while preserving its level and XP.
+- **Heal injuries** removes temporary injuries. Scars, missing body parts and illnesses remain.
+- **Refill needs** tops up food, rest, recreation and comfort.
+- **Set level** changes an enabled skill's base level from 0 to 20 and resets progress toward the next level. The effective level is displayed separately, keeping aptitude bonuses and penalties visible.
+- **Set skill passion** changes the selected enabled skill to no, minor or major passion while preserving level and XP.
 
 #### Colonist editor
 
-Open **Trainer → Colonists → Open colonist editor**. Select one or more colonists on the left. Choose a category, filter its fields, then select a row to compare its live value with the original tracked value. **Apply** changes every selected colonist with that field. **Lock** keeps supported fields at the chosen value as the game runs. The editor pauses the game by default. Switch to **Live updates** to watch the values as the game runs.
+Choose **Open colonist editor** to work on one or more colonists. Use the categories and field filter, compare the live and tracked original values, then select **Apply** to change every selected pawn that has the field. **Lock** keeps supported fields at the chosen value while the game runs.
 
-Each colonist has a profile in the current save. **Undo** and **Redo** cover changes made through editable fields in the current session while the relevant live values still match. **Reset profile** restores tracked baselines and removes profile rules. Actions in the category menus can change game state directly. Their confirmation dialog identifies the target and operation.
+| Tool | Behavior |
+| --- | --- |
+| **Undo / Redo** | Covers editable-field changes in the current session while the relevant live values still match. |
+| **Reset profile** | Restores tracked baselines and removes the colonist's profile rules. |
+| **Copy / Paste** | Copies editable fields from the first selected pawn and applies compatible fields to the selection. |
+| **Templates / JSON** | Saves portable profiles under `TrainerProfiles` in RimWorld's save-data folder; supports file and clipboard import. |
+| **Spawn colonist** | Generates a pawn with a chosen age, gender and minimum enabled skill level. |
+| **Duplicate** | Creates a new pawn of the same kind, copying editable settings, supported health conditions, genes, immunity progress and carried gear. Choose whether to copy parents or all direct relationships. |
 
-**Copy** captures editable fields from the first selected colonist. **Paste** applies compatible fields to the selection. **Templates / JSON** saves a portable profile under `TrainerProfiles` in RimWorld's save-data folder. It supports file and clipboard import. **Spawn colonist** can generate a pawn with a chosen age, gender, and minimum enabled skill level.
+Relationship duplication uses RimWorld's own relationship APIs and can affect pawns related to the original. Pregnancy and ownership links use separate game state. Category actions that directly change game state show a confirmation identifying their target and operation.
 
-**Duplicate** generates a new pawn of the same kind and copies editable settings, supported health conditions, genes, immunity progress, and carried gear. Choose whether to copy parents or all direct relationships. The latter uses RimWorld's relationship APIs and can affect pawns related to the original. Pregnancy and ownership links use separate game state.
+**Work and schedule:** Restrict scheduled work to an activity, assign work at a selected target or finish/advance the current supported work step. RimWorld still requires a valid target and follows its normal non-work routines. Supported production, construction, plants, smoothing and timed work preserve native finish actions and later steps.
 
-In **Work and schedule**, choose **Restrict scheduled work to an activity** to assign one work giver to a colonist. The game still checks for a valid target and follows its normal non-work routines. **Assign work at a target** runs the selected worker against a map cell or thing. **Finish or advance the current work step** advances supported production, construction, plants, smoothing, or timed work while preserving RimWorld's finish actions and later steps.
+**Automation:** Under **Automation → Actions → Edit automation rules**, combine triggers, actions and a cooldown for each colonist. For example, **Need below threshold → Food (35%) → Fill a need → Food** refills low food. Apply the rule list to multiple colonists if desired. A need lock takes precedence over an automation refill.
 
-Open **Automation → Actions → Edit automation rules** to combine triggers, actions, and a cooldown for each colonist. For example, choose **Need below threshold** with **Food** at 35%, and **Fill a need** with **Food**. You can apply the resulting rule list to multiple colonists. A need lock takes precedence over an automation refill.
+**Equipment:** Copy inventory and equipment to other selected colonists. Save equipment sets to `TrainerEquipmentSets` or export clipboard JSON. Supported copies retain item definition, material, stack size, quality, condition and taint.
 
-Equipment actions can copy inventories and equipment to other selected colonists. Equipment sets can be saved to a file in `TrainerEquipmentSets` or exported as clipboard JSON. Gear copies preserve supported item definitions, material, stack size, quality, condition, and taint.
+DLC categories appear when their expansions are active. Skills, needs, gear, genes, traits, implants and pawn statistics use definitions loaded by the current game. **Advanced** includes immunity, ability cooldowns and fixed values for loaded pawn stats. Leave a fixed value blank to let RimWorld calculate that stat normally. With Odyssey active, applicable flying pawns also have editable flight timers.
 
-DLC categories appear when their expansions are active. Skills, needs, gear, genes, traits, implants and pawn statistics use definitions loaded by the current game. **Advanced** includes immunity, ability cooldowns, and fixed values for loaded pawn stats. Leave the fixed value blank to let RimWorld calculate that stat normally. For pawns that can fly, **Odyssey** also shows editable flight timers when they apply.
+</details>
+
+<details>
+<summary><strong>Items, colony maintenance, research, construction & checkpoints</strong></summary>
+
+### Items
+
+Search by display name or internal item ID. Choose an amount and, when available, a material. Select **Choose map cell** and click a cell. On placement or cancellation, the trainer returns to the Items panel, retains the selection and reports the quantity placed.
+
+**Save preset** keeps the item, material and amount across colonies and restarts. The **Presets** menu loads or removes saved entries; loading fills the normal placement form so that you can review or adjust it. Presets with missing definitions remain visible as unavailable and can still be removed.
+
+### Colony
+
+- **Repair selected buildings:** Restores hit points of selected, player-owned structures. Mechanical breakdowns still require repair.
+- **Recharge batteries:** Fills player-owned batteries on the current map, including disconnected ones.
+- **Clean Home area:** Clears filth inside the Home area without moving items or changing filth outside it.
+
+The panel displays the active map, free colonists on it and the current selection count. The sidebar separates quick access, colony tools and active expansions.
 
 ### Research and construction
 
-- **Finish current project** completes the active regular research project once its usual requirements are met. Start a project in RimWorld's Research tab, then review and confirm it in the trainer.
-- **Finish selected plans** completes the selected player-owned building blueprints and unfinished frames on the current map. The trainer previews eligible plans and the builder it will use. The site needs suitable terrain, a clear footprint, and an eligible colonist. The action skips remaining work and materials and uses up any materials already delivered.
+**Finish current project** completes active, regular research once its normal requirements are met. Start a project in RimWorld's Research tab, then review and confirm the trainer action.
+
+**Finish selected plans** completes selected player-owned blueprints and unfinished frames on the current map. The preview shows eligible plans and the builder. The site still needs suitable terrain, a clear footprint and an eligible colonist. Remaining work and materials are skipped; materials already delivered are consumed.
+
+### Checkpoints
+
+Open **Trainer → Checkpoints → Save checkpoint** and confirm the filename to create a separate timestamped save. To restore it, select **Load game** in RimWorld and choose the matching **Trainer checkpoint** entry. Colonies that disallow manual saves, such as Commitment mode, cannot use this feature.
+
+</details>
+
+<details>
+<summary><strong>Combat & defense — seven rules and two map actions</strong></summary>
+
+### Combat & defense
+
+| Rule | Effect |
+| --- | --- |
+| One Hit Kill | Defeats hostile pawns hit by your combat units. |
+| Rapid Fire | Shortens ranged aiming, burst intervals and recovery. |
+| Perfect Aim | Directs projectiles toward the intended target while respecting targeting and line of sight. |
+| No Friendly Fire | Blocks allied damage to units and buildings. |
+| Instant Reload | Shortens the native reload delay on supported equipment; ammunition is still consumed. |
+| Infinite Shield | Keeps compatible equipped shields charged. |
+| Indestructible Buildings | Blocks supported damage to colony structures. |
+
+Each rule is independent and saved per colony.
+
+**Kill all enemies** previews visible hostiles on the current map. **Instant capture** previews eligible visible hostiles and needs suitable free prisoner beds. Selecting a visible enemy limits capture to that pawn. If a target is ineligible or no suitable bed is free, the button is unavailable. Map changes or a stale target can invalidate the pending confirmation.
+
+</details>
+
+<details>
+<summary><strong>World & events — raids, weather, trade, calendar and map actions</strong></summary>
+
+### World & events
+
+- **Raids:** Start a hostile raid with selected threat points, or block automatic hostile raid incidents. Trainer-started raids can still run when automatic raids are blocked.
+- **Weather and temperature:** Select map weather or apply a persistent outdoor temperature offset to the active map.
+- **Calendar:** Advance the world calendar to a local hour or an available season.
+- **Trade:** Spawn trade caravans or orbital traders.
+- **Fires and factions:** Extinguish fires or change faction relations.
+- **Map tools:** Teleport a selected colonist to a valid map cell or reveal the active map.
+- **Simulation speed:** Select a multiplier up to 5×; the game still stops ticking when paused.
+
+Map actions use the current map. The raid block and simulation speed multiplier are saved with the colony.
+
+</details>
+
+<details>
+<summary><strong>Expansion tools — Royalty, Ideology, Biotech, Anomaly & Odyssey</strong></summary>
 
 ### DLC tools
 
-- **Royalty** shows the selected colonist's current Empire title, next rank and remaining honor. It lists the ceremony and throne room requirements, plus the bedroom and apparel expectations that apply after promotion. The panel can also grant 5 Empire honor using RimWorld's usual title rules and refill psyfocus for a colonist with a psylink.
-- **Ideology** shows the fluid ideoligion's completed reforms, current development points and the points missing for the next reform. It lists ways to earn points and shows when the next reform is available. **Fill development points** fills the gap for the colony's primary fluid ideoligion. Start the reform in RimWorld's Ideology tab. **Restore certainty** still works for the selected colonist's current ideoligion.
-- **Biotech** lists a mechanitor's groups, assigned mechs and bandwidth under **Control groups**. Select a mech to move it to another group, or set a work mode for the whole group. Both changes require confirmation and are saved with the colony. A colonist with a mechlink can also receive a one-time +20 bandwidth bonus. The gene editor adds or removes supported xenogenes with confirmation, checks conflicts and dependencies, and preserves inherited genes.
-- **Anomaly** lists basic and advanced projects, including locked and undiscovered ones, with their knowledge progress. Search by project name or filter by availability and select a project to see which requirements are met. To complete a project with the trainer, first start it in RimWorld's Anomaly research tab.
-- **Odyssey** lists the gravship's current launch blockers together. Check the launch site, engine, connected substructure, pilot console, fuel, thrusters, cooldown and pilot access. The panel shows how much chemfuel is missing for the initial launch check and can refill connected, functioning tanks. Choose the pilot and destination at the pilot console, where RimWorld checks fuel and range for the route.
+Only panels for active expansions are shown. Each panel keeps the native game's relevant prerequisites rather than automatically unlocking every action.
 
-## Build from source
+| Expansion | Features and limits |
+| --- | --- |
+| **Royalty** | Review the selected colonist's current Empire title, next rank and remaining honor, ceremony and throne-room requirements, and post-promotion bedroom/apparel expectations. Grant 5 Empire honor through RimWorld's native title rules or refill psyfocus for a colonist with a psylink. |
+| **Ideology** | See a fluid ideoligion's completed reforms, development points, missing points and ways to earn them. **Fill development points** fills the gap for the colony's primary fluid ideoligion; begin the actual reform in the Ideology tab. **Restore certainty** applies to the selected colonist's current ideoligion. |
+| **Biotech** | View mechanitor groups, assigned mechs and bandwidth; move a mech between groups or set a group's work mode with confirmation. A colonist with a mechlink can receive a one-time +20 bandwidth bonus. Add or remove supported xenogenes with confirmation and conflict/dependency checks, preserving inherited genes. |
+| **Anomaly** | Search and filter basic and advanced knowledge projects, including locked and undiscovered ones. Review progress and requirements. Start a project in the game's Anomaly research tab before completing it through the trainer. |
+| **Odyssey** | Inspect gravship launch blockers: site, engine, connected substructure, pilot console, fuel, thrusters, cooldown and pilot access. See the initial chemfuel shortfall or refill connected functioning tanks. Choose the pilot and destination at the pilot console, where RimWorld still checks actual route cost and range. |
 
-Install the .NET 10 SDK and point the build at your RimWorld 1.7 installation directory.
+</details>
+
+## Screenshots & mod page
+
+The trainer is listed on [Nexus Mods](https://www.nexusmods.com/rimworld/mods/907). For the exact release and files, use the [GitHub release page](https://github.com/Leak1337/rimworld-trainer/releases/tag/v1.0.9). No static screenshot files are tracked in this repository at the moment.
+
+## Compatibility & troubleshooting
+
+**v1.0.9 is built against the Windows RimWorld 1.7.5041 rev1065 assemblies.** The mod manifest targets 1.7. Other revisions, older major versions, non-Windows game installations, multiplayer and arbitrary mod combinations are not claimed as tested.
+
+| Problem | What to check |
+| --- | --- |
+| Trainer button is missing | Make sure `Mods/RimWorldTrainer/About/About.xml` exists, enable RimWorld Trainer in Mods and restart. Check that the release folder is not nested inside another ZIP folder. |
+| Hotkey does not open the panel | Use the Trainer bottom-bar button or rebind **Main tabs → Toggle trainer tab**. |
+| DLC panel is missing | Confirm the expansion is owned, installed and active in the game's mod configuration. |
+| Tool is disabled | Read the reason in the control or search result. Some actions need a selected free colonist, a valid cell, the active map or other native requirements. |
+| An item preset is unavailable | The relevant item or material definition may no longer be loaded. Load the required content again or remove the preset. |
+| Checkpoint is unavailable | Manual saving must be allowed in the current colony. Use RimWorld's native save controls. |
+| Game/mod errors after an update | Check the exact game revision before trying a fresh ZIP. Reproduce in a disposable colony, then report the relevant error and mod list. |
+
+<details>
+<summary><strong>Verified release checks and known limits</strong></summary>
+
+- **1.0.9:** Automated layout checks exercised 1280 × 720, 1280 × 800, 1366 × 768, 1600 × 900 and 1920 × 1080, with the learning helper on/off and pinned/normal mode — 20 combinations and five resolution changes on the target game revision, all five DLCs enabled.
+- Previous releases were tested with fresh ZIP extractions, copied saves, all DLCs enabled and individual expansions; the [roadmap](ROADMAP.md) records the exact revisions and which behavior was tested.
+- The roadmap distinguishes headless draw/behavior probes from interactive tests. In the earlier interactive check the bottom-bar button and a rebound key worked; the automated physical default Pause key check was not conclusive.
+- The catalog uses the game's loaded haulable item definitions. Supported items, materials and pawn fields depend on the active game content.
+- Save/reload testing and state guards are not a guarantee of compatibility with every mod. Keep backups when changing persistent game state.
+
+</details>
+
+<details>
+<summary><strong>What gets saved?</strong></summary>
+
+| Scope | Stored information |
+| --- | --- |
+| **Trainer settings** | Favorites, tooltips, dashboard layout and alert thresholds, item presets. |
+| **Colony save** | Basic and combat rules, selected dashboard profile, raid blocking, speed multiplier, colonist profiles and automation, map temperature offsets. Resource trend samples are saved per home map. |
+| **Current session** | Action counter, notification center and undo/redo history. |
+| **Portable files** | Colonist templates under `TrainerProfiles`; equipment templates under `TrainerEquipmentSets` in the game's save-data folder. |
+
+A setting lock or automatic rule can continue to affect the game after the menu is closed. Review active switches and profiles before saving. Undo supports specific recorded edits while the recorded state still matches; checkpoints and ordinary save backups are the way to restore a whole colony.
+
+</details>
+
+## Development
+
+<a id="build-from-source"></a>
+
+The project is written in C# for .NET 10 and uses RimWorld's mod interface and Harmony. The release builds against assemblies from your own local game installation.
+
+<details>
+<summary><strong>Build from source & package</strong></summary>
+
+### Build from source
+
+**Requirements:** .NET 10 SDK and a local RimWorld 1.7 installation containing `Assembly-CSharp.dll` and `UnityStubs.dll`. The game assemblies are not bundled in the source repository.
+
+From the repository root in PowerShell:
 
 ```powershell
+git clone https://github.com/Leak1337/rimworld-trainer.git
+cd rimworld-trainer
 dotnet build .\src\RimWorldTrainer.csproj -c Release "-p:RimWorldDir=C:\Path\To\RimWorld"
 ```
 
-Copy `artifacts/RimWorldTrainer` to the game's `Mods` directory. The build references game assemblies from your local installation.
+The project's build target stages the installable mod in `artifacts/RimWorldTrainer` including the trainer assembly, Harmony 2.4.3, mod definitions and license/notice files. Copy that entire folder to the game's `Mods` directory for testing, or package it from the repository root:
 
-## License and attribution
+```powershell
+Compress-Archive -Path .\artifacts\RimWorldTrainer -DestinationPath .\artifacts\RimWorldTrainer.zip
+```
+
+Do not distribute the game's assemblies or game files.
+
+| Path | Purpose |
+| --- | --- |
+| [src/](src/) | C# trainer source and build project. |
+| [mod/](mod/) | RimWorld mod manifest and definitions. |
+| [ROADMAP.md](ROADMAP.md) | Detailed verification history, compatibility follow-ups and release checklist. |
+| `artifacts/RimWorldTrainer/` | Generated installable mod (not tracked by Git). |
+
+### Testing changes
+
+Build against the target game revision, test a fresh extracted package in a backed-up or disposable colony and check actual behavior, not just whether the menu opens. Cover the base game, active DLC panels, map and target scope, disabled states, save/reload and relevant UI sizes. When reporting results, record the game build, mod version, active DLCs and save mode. The [roadmap](ROADMAP.md) lists the existing headless and interactive checks. It also documents use of `-Headless -QuitAfterBoot` for boot checks; these do not replace interactive gameplay tests.
+
+</details>
+
+## Contributing & support
+
+- Report reproducible problems or feature suggestions through [GitHub Issues](https://github.com/Leak1337/rimworld-trainer/issues) or the [Nexus Mods listing](https://www.nexusmods.com/rimworld/mods/907).
+- Include the trainer version, exact RimWorld build, active DLCs, relevant installed mods, steps to reproduce, and any relevant game log excerpt. Remove personal data and avoid publishing save files that contain private information.
+- Contributions should preserve save compatibility, explain their changes and state which tests actually ran. For development priorities, see [ROADMAP.md](ROADMAP.md).
+
+## License & attribution
+
+<a id="license-and-attribution"></a>
 
 Original project: [Leak1337/rimworld-trainer](https://github.com/Leak1337/rimworld-trainer).
 
 The project's original code at this revision is licensed under [GPL-3.0-only](LICENSE), except where separate terms are stated. Distribution is subject to the GPL's corresponding source requirements. Under section 7(b), preserve the original repository URL in the attribution notice in [NOTICE](NOTICE) when distributing covered code, including copyrightable excerpts. Private use does not require disclosure. Earlier copies made available under [Apache 2.0](LICENSE-APACHE-2.0) retain their existing terms. Third-party material and files expressly licensed separately retain their own terms. This does not license the game or its files.
+
+Harmony is bundled with its own license (`About/Harmony-LICENSE.txt` in the installable package). Keep the included license and notice files when redistributing.
